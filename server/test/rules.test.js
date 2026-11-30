@@ -66,9 +66,9 @@ describe('rules: uang', () => {
     assert.equal(R.balance(100, 130), 0);
     assert.equal(R.balance(null, null), 0);
   });
-  it('requestAmounts menjumlah semua benefit terpilih', () => {
+  it('registrationAmounts menjumlah semua benefit terpilih', () => {
     const sel = { leave: true, daysLeave: 2, longLeave: true, daysLongLeave: 1, medical: true, termlife: false };
-    const a = R.requestAmounts(sel, 500, { medical_amount: 1000, termlife_amount: 700 });
+    const a = R.registrationAmounts(sel, 500, { medical_amount: 1000, termlife_amount: 700 });
     assert.deepEqual(a, { amountLeave: 1000, amountLongLeave: 500, amountMedical: 1000, amountTermlife: 0, total: 2500 });
   });
   it('latestFormula mengambil id terbesar', () => {

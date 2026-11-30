@@ -20,7 +20,7 @@ export function loadConfig(env = process.env) {
     sharedSecret: env.SHARED_SECRET || 'dev-only-secret-ganti-di-produksi',
     chatbotApiKey: env.CHATBOT_API_KEY || 'dev-chatbot-key',
     demoMode,
-    defaultPersonNumber: String(env.DEFAULT_PERSON_NUMBER ?? '100000').trim(),
+    defaultPersonNumber: String(env.DEFAULT_PERSON_NUMBER ?? '478992').trim(),
     linkTtlSeconds: Number(env.LINK_TTL_SECONDS) || 15 * 60,
     sessionTtlSeconds: Number(env.SESSION_TTL_SECONDS) || 8 * 60 * 60,
     maxFileBytes: Number(env.MAX_FILE_BYTES) || 5 * 1024 * 1024,

@@ -48,7 +48,7 @@ onMounted(() => load());
     <div class="page-head">
       <div>
         <h1 class="page-title">Hello, {{ firstName || 'there' }}</h1>
-        <p class="page-sub">Your Flexben limit and reimbursement summary.</p>
+        <p class="page-sub">Your Flexben balance and reimbursement summary.</p>
       </div>
       <label v-if="data && data.years.length > 1" class="year-pick">
         <span class="sr-only">Period</span>
@@ -69,25 +69,41 @@ onMounted(() => load());
     <template v-else-if="data">
       <p v-if="error" class="banner banner-bad" role="alert"><Icon name="alert" /> {{ error }}</p>
 
-      <section class="hero" :class="{ 'is-loading': loading }" aria-labelledby="hero-title">
+      <section v-if="!data.registered" class="welcome" aria-labelledby="welcome-title">
+        <div class="welcome-top">
+          <span class="welcome-ico"><Icon name="gift" :size="26" /></span>
+          <div>
+            <h2 id="welcome-title" class="welcome-title">Welcome to Flexben</h2>
+            <p class="welcome-text">You have not registered for {{ periodLabel(data.year) }} yet, so there is no balance or reimbursement to show. Register your benefits to get started.</p>
+          </div>
+        </div>
+        <ol class="steps">
+          <li><span class="step-no">1</span><div><strong>Register</strong><small>Choose your benefits</small></div></li>
+          <li><span class="step-no">2</span><div><strong>Get your balance</strong><small>Available right away</small></div></li>
+          <li><span class="step-no">3</span><div><strong>Reimburse</strong><small>Submit your claims</small></div></li>
+        </ol>
+        <RouterLink class="btn btn-primary welcome-cta" to="/registration"><Icon name="clipboard" /> Start Registration</RouterLink>
+      </section>
+
+      <section v-if="data.registered" class="hero" :class="{ 'is-loading': loading }" aria-labelledby="hero-title">
         <div class="hero-top">
           <div>
-            <p id="hero-title" class="hero-label">Remaining Flexben limit · {{ periodLabel(data.year) }}</p>
+            <p id="hero-title" class="hero-label">Remaining Flexben balance · {{ periodLabel(data.year) }}</p>
             <p class="hero-amount num">{{ rupiah(data.balance) }}</p>
           </div>
-          <span v-if="period" class="hero-chip">Batch {{ period.batch }} · {{ period.requestOpen || period.reimbursementOpen ? 'Period open' : 'Period closed' }}</span>
+          <span v-if="period" class="hero-chip">Batch {{ period.batch }} · {{ period.registrationOpen || period.reimbursementOpen ? 'Period open' : 'Period closed' }}</span>
         </div>
         <ProgressBar :percent="data.usedPercent" />
         <div class="hero-foot">
           <span>Used {{ rupiah(data.used) }} ({{ data.usedPercent }}%)</span>
-          <span>Total limit {{ rupiah(data.entitlement) }}</span>
+          <span>Total balance {{ rupiah(data.entitlement) }}</span>
         </div>
       </section>
 
-      <div class="grid-3 stat-row">
-        <div class="card stat"><span class="stat-ico"><Icon name="wallet" /></span><div><p class="stat-label">Total limit</p><p class="stat-val num">{{ rupiah(data.entitlement) }}</p></div></div>
-        <div class="card stat"><span class="stat-ico"><Icon name="receipt" /></span><div><p class="stat-label">Used</p><p class="stat-val num">{{ rupiah(data.used) }}</p></div></div>
-        <div class="card stat"><span class="stat-ico"><Icon name="check" /></span><div><p class="stat-label">Recorded reimbursements</p><p class="stat-val num">{{ data.reimbursementCount }}</p></div></div>
+      <div v-if="data.registered" class="grid-3 stat-row">
+        <div class="card stat"><span class="stat-ico"><Icon name="wallet" /></span><div><p class="stat-label">Total balance</p><p class="stat-val num">{{ rupiah(data.entitlement) }}</p></div></div>
+        <div class="card stat"><span class="stat-ico stat-ico--pink"><Icon name="receipt" /></span><div><p class="stat-label">Used</p><p class="stat-val num">{{ rupiah(data.used) }}</p></div></div>
+        <div class="card stat"><span class="stat-ico stat-ico--green"><Icon name="check" /></span><div><p class="stat-label">Recorded reimbursements</p><p class="stat-val num">{{ data.reimbursementCount }}</p></div></div>
       </div>
 
       <section v-if="session.profile" class="card profile" aria-labelledby="profile-title">
@@ -100,14 +116,9 @@ onMounted(() => load());
         </dl>
       </section>
 
-      <div v-if="data.entitlement === 0" class="card">
-        <StateBlock title="No Flexben limit yet" :text="`You do not have a limit for ${periodLabel(data.year)} yet. Start by choosing your benefits in Request Benefit.`" />
-        <div class="center-btn"><RouterLink class="btn btn-primary" to="/request"><Icon name="plus" /> Request Benefit</RouterLink></div>
-      </div>
-
-      <template v-else>
+      <template v-if="data.registered">
         <section class="card" aria-labelledby="breakdown">
-          <div class="card-head"><h2 id="breakdown" class="card-title">Limit breakdown</h2></div>
+          <div class="card-head"><h2 id="breakdown" class="card-title">Balance breakdown</h2></div>
           <div class="table-wrap" style="padding-top: 8px">
             <table class="table">
               <thead><tr><th>Batch</th><th class="right">Annual Leave</th><th class="right">Special Reward</th><th class="right">Medical</th><th class="right">Termlife</th><th class="right">Total</th></tr></thead>
@@ -140,9 +151,9 @@ onMounted(() => load());
         </section>
       </template>
 
-      <div class="actions">
+      <div v-if="data.registered" class="actions">
         <RouterLink class="btn btn-primary" to="/reimbursement"><Icon name="receipt" /> New reimbursement</RouterLink>
-        <RouterLink class="btn btn-ghost" to="/request"><Icon name="gift" /> Request benefit</RouterLink>
+        <RouterLink class="btn btn-ghost" to="/registration"><Icon name="clipboard" /> Registration</RouterLink>
       </div>
     </template>
   </div>
@@ -150,7 +161,9 @@ onMounted(() => load());
 
 <style scoped>
 .year-pick { width: 160px; }
-.hero { padding: 24px; border-radius: 22px; color: #fff; display: grid; gap: 16px; background: linear-gradient(135deg, #00008f 0%, #1b1fd1 60%, #3a43ff 100%); box-shadow: 0 16px 36px rgba(0, 0, 143, .28); transition: opacity .2s; }
+.hero { position: relative; overflow: hidden; padding: 26px; border-radius: 26px; color: #fff; display: grid; gap: 16px; background: linear-gradient(135deg, #2b31c8 0%, #4650e6 55%, #6c77ff 100%); box-shadow: 0 18px 40px rgba(60, 70, 220, .26); transition: opacity .2s; }
+.hero::after { content: ''; position: absolute; right: -60px; top: -70px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255, 255, 255, .12); }
+.hero > * { position: relative; z-index: 1; }
 .hero.is-loading { opacity: .65; }
 .hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .hero-label { opacity: .85; font-weight: 600; font-size: 14px; }
@@ -158,7 +171,20 @@ onMounted(() => load());
 .hero-chip { background: rgba(255, 255, 255, .18); padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
 .hero-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 13.5px; opacity: .92; }
 .stat { display: flex; align-items: center; gap: 14px; padding: 18px; }
-.stat-ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--blue-soft); color: var(--blue); flex: none; }
+.stat-ico { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: #e6ecff; color: #2b36d9; flex: none; }
+.stat-ico--pink { background: #ffe8ee; color: #d6336c; }
+.stat-ico--green { background: #e0f5ec; color: #0b7a4b; }
+.welcome { padding: 28px; border-radius: 26px; display: grid; gap: 22px; background: linear-gradient(135deg, #f3f4ff 0%, #ffffff 60%); border: 1px solid #e4e7ff; box-shadow: 0 14px 36px rgba(60, 70, 200, .08); }
+.welcome-top { display: flex; gap: 16px; align-items: flex-start; }
+.welcome-ico { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; flex: none; background: #e6ecff; color: #2b36d9; }
+.welcome-title { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.welcome-text { color: var(--muted); margin-top: 4px; max-width: 560px; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.steps li { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 18px; background: #fff; border: 1px solid #eceefb; }
+.steps small { display: block; color: var(--muted); font-size: 12.5px; }
+.step-no { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; background: #2b36d9; color: #fff; font-weight: 800; font-size: 13px; }
+.welcome-cta { justify-self: start; }
+@media (max-width: 640px) { .steps { grid-template-columns: minmax(0, 1fr); } .welcome { padding: 20px 18px; border-radius: 22px; } }
 .stat-label { color: var(--muted); font-size: 13px; font-weight: 600; }
 .stat-val { font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
 .recent { list-style: none; margin: 8px 0 0; padding: 0 20px 8px; }

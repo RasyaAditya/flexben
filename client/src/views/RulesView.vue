@@ -41,7 +41,7 @@ onMounted(load);
       <section v-if="data.period" class="card card-pad period" aria-label="Active period">
         <div><p class="muted small">Active period</p><p class="p-title">Batch {{ data.period.batch }}</p><p class="muted">{{ formatDate(data.period.startDate) }} to {{ formatDate(data.period.endDate) }}</p></div>
         <div class="p-chips">
-          <span class="chip" :class="data.period.requestOpen ? 'chip-ok' : 'chip-muted'"><span class="dot" />Requests {{ data.period.requestOpen ? 'open' : 'closed' }}</span>
+          <span class="chip" :class="data.period.registrationOpen ? 'chip-ok' : 'chip-muted'"><span class="dot" />Registration {{ data.period.registrationOpen ? 'open' : 'closed' }}</span>
           <span class="chip" :class="data.period.reimbursementOpen ? 'chip-ok' : 'chip-muted'"><span class="dot" />Reimbursements {{ data.period.reimbursementOpen ? 'open' : 'closed' }}</span>
         </div>
       </section>

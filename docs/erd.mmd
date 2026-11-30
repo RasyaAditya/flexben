@@ -1,9 +1,9 @@
 erDiagram
-  PROFILE ||--o{ REQUEST : "mengajukan"
+  PROFILE ||--o{ REGISTRATION : "mengajukan"
   PROFILE ||--o{ REIMBURSEMENT : "mengajukan"
-  PERIOD ||--o{ REQUEST : "dalam"
+  PERIOD ||--o{ REGISTRATION : "dalam"
   PERIOD ||--o{ REIMBURSEMENT : "dalam"
-  REQUEST ||--o| ENTITLEMENT : "menghasilkan (langsung)"
+  REGISTRATION ||--o| ENTITLEMENT : "menghasilkan (langsung)"
   PROFILE ||--o{ ENTITLEMENT : "punya limit"
   PURPOSE ||--o{ REIMBURSEMENT : "tujuan"
   REIMBURSEMENT ||--o{ REIMB_FILE : "lampiran PDF"
@@ -20,9 +20,9 @@ erDiagram
     date start_date
     date end_date
     bool active
-    bool request_open
+    bool registration_open
     bool reimbursement_open }
-  REQUEST { int id PK
+  REGISTRATION { int id PK
     text person_number FK
     int period_id FK
     int days_leave
@@ -31,7 +31,7 @@ erDiagram
     bool termlife
     text status "ACTIVE atau CANCELLED" }
   ENTITLEMENT { int id PK
-    int request_id FK
+    int registration_id FK
     int period_year
     num annual_leave
     num special_reward

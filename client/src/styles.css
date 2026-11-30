@@ -1,12 +1,12 @@
 :root {
   --blue: #00008f;
   --blue-dark: #00005c;
-  --blue-soft: #eef0ff;
+  --blue-soft: #eceeff;
   --red: #e4002b;
   --ink: #1b1f3b;
   --muted: #646b86;
-  --line: #e4e7f1;
-  --bg: #f4f5fb;
+  --line: #eceef8;
+  --bg: #f5f6fd;
   --card: #ffffff;
   --ok: #0b7a4b;
   --ok-soft: #e4f6ec;
@@ -14,15 +14,15 @@
   --warn-soft: #fff4de;
   --bad: #b42318;
   --bad-soft: #fdeceb;
-  --radius: 16px;
-  --shadow: 0 1px 2px rgba(20, 24, 70, .05), 0 6px 20px rgba(20, 24, 70, .06);
+  --radius: 22px;
+  --shadow: 0 2px 6px rgba(40, 50, 140, .04), 0 12px 32px rgba(40, 50, 140, .07);
   --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font);
+  margin: 0; background: linear-gradient(180deg, #eceeff 0, #f5f6fd 320px) no-repeat, var(--bg); color: var(--ink); font-family: var(--font);
   font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased;
 }
 h1, h2, h3, p { margin: 0; }
@@ -39,6 +39,7 @@ button { cursor: pointer; }
 .page-sub { color: var(--muted); margin-top: 2px; }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.card-head { padding-top: 20px; }
 .card-pad { padding: 20px; }
 .card-title { font-size: 16px; font-weight: 700; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 0; }
@@ -47,18 +48,18 @@ button { cursor: pointer; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px;
-  padding: 0 18px; border-radius: 12px; border: 1px solid transparent; font-weight: 600; text-decoration: none;
+  padding: 0 20px; border-radius: 14px; border: 1px solid transparent; font-weight: 600; text-decoration: none;
   transition: background .15s, box-shadow .15s, transform .05s;
 }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
-.btn-primary { background: var(--blue); color: #fff; box-shadow: 0 4px 12px rgba(0, 0, 143, .25); }
-.btn-primary:hover:not(:disabled) { background: var(--blue-dark); }
+.btn-primary { background: linear-gradient(135deg, #1a20b8, #3641e0); color: #fff; box-shadow: 0 6px 16px rgba(54, 65, 224, .28); }
+.btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
 .btn-ghost { background: #fff; border-color: var(--line); color: var(--ink); }
 .btn-ghost:hover:not(:disabled) { background: var(--blue-soft); }
 .btn-danger { background: #fff; border-color: #f2c4c0; color: var(--bad); }
 .btn-danger:hover:not(:disabled) { background: var(--bad-soft); }
-.btn-sm { min-height: 34px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
+.btn-sm { min-height: 34px; padding: 0 14px; font-size: 13px; border-radius: 12px; }
 .btn-link { background: none; border: 0; color: var(--blue); font-weight: 600; padding: 0; text-decoration: none; }
 .btn-link:hover { text-decoration: underline; }
 
@@ -73,7 +74,7 @@ button { cursor: pointer; }
 .label { font-weight: 600; font-size: 13.5px; }
 .hint { color: var(--muted); font-size: 12.5px; }
 .input, .select {
-  width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid #cfd3e4; border-radius: 12px; background: #fff;
+  width: 100%; min-height: 46px; padding: 0 16px; border: 1px solid #dfe3f3; border-radius: 14px; background: #fff;
   transition: border-color .15s, box-shadow .15s;
 }
 .input:hover, .select:hover { border-color: #aab0cd; }
@@ -81,7 +82,8 @@ button { cursor: pointer; }
 .input[aria-invalid="true"] { border-color: var(--bad); }
 .error-text { color: var(--bad); font-size: 12.5px; font-weight: 600; }
 
-.banner { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; font-size: 14px; }
+.banner { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; padding: 14px 18px; border-radius: 18px; font-size: 14px; }
+.banner-link { margin-left: auto; align-self: center; }
 .banner-info { background: var(--blue-soft); color: var(--blue-dark); }
 .banner-warn { background: var(--warn-soft); color: var(--warn); }
 .banner-bad { background: var(--bad-soft); color: var(--bad); }

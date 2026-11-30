@@ -6,8 +6,8 @@ import { badRequest } from './errors.js';
  * Semua fungsi murni supaya mudah dites tanpa database. Nilai uang memakai rupiah bulat.
  */
 
-export const REQUEST_ACTIVE = 'ACTIVE';
-export const REQUEST_CANCELLED = 'CANCELLED';
+export const REGISTRATION_ACTIVE = 'ACTIVE';
+export const REGISTRATION_CANCELLED = 'CANCELLED';
 export const REIMB_RECORDED = 'RECORDED';
 export const REIMB_CANCELLED = 'CANCELLED';
 
@@ -131,7 +131,7 @@ export function validateAmount(raw) {
 export const isPdf = (buffer) => Buffer.isBuffer(buffer) && buffer.length >= 5 && buffer.subarray(0, 5).toString('latin1') === '%PDF-';
 
 /** Amount of each benefit from a validated selection. perDay and formula may be null when unused. */
-export function requestAmounts(sel, perDay, formula) {
+export function registrationAmounts(sel, perDay, formula) {
   const amountLeave = sel.leave ? daysAmount(sel.daysLeave, perDay) : 0;
   const amountLongLeave = sel.longLeave ? daysAmount(sel.daysLongLeave, perDay) : 0;
   const amountMedical = sel.medical && formula ? formula.medical_amount : 0;

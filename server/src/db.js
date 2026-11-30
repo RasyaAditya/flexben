@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS period (
   start_date         TEXT NOT NULL,
   end_date           TEXT NOT NULL,
   active             INTEGER NOT NULL DEFAULT 0,
-  request_open       INTEGER NOT NULL DEFAULT 0,
+  registration_open       INTEGER NOT NULL DEFAULT 0,
   reimbursement_open INTEGER NOT NULL DEFAULT 0,
   limit_enabled      INTEGER NOT NULL DEFAULT 1
 );
@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS purpose (
   active      INTEGER NOT NULL DEFAULT 1,
   sort_order  INTEGER NOT NULL DEFAULT 0
 );
-CREATE TABLE IF NOT EXISTS request (
+CREATE TABLE IF NOT EXISTS registration (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   period_id       INTEGER NOT NULL REFERENCES period(id),
   period_year     INTEGER NOT NULL,
@@ -77,15 +77,15 @@ CREATE TABLE IF NOT EXISTS request (
   amount_termlife   INTEGER NOT NULL DEFAULT 0,
   total_amount      INTEGER NOT NULL DEFAULT 0,
   status          TEXT NOT NULL DEFAULT 'ACTIVE',
-  requested_on    TEXT NOT NULL,
-  requested_at    TEXT NOT NULL,
+  registered_on    TEXT NOT NULL,
+  registered_at    TEXT NOT NULL,
   cancelled_at    TEXT
 );
-CREATE INDEX IF NOT EXISTS ix_request_person ON request (person_number, period_year, status);
+CREATE INDEX IF NOT EXISTS ix_registration_person ON registration (person_number, period_year, status);
 CREATE TABLE IF NOT EXISTS entitlement (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   person_number   TEXT NOT NULL REFERENCES profile(person_number),
-  request_id      INTEGER REFERENCES request(id),
+  registration_id      INTEGER REFERENCES registration(id),
   period_year     INTEGER NOT NULL,
   batch           INTEGER NOT NULL,
   annual_leave    INTEGER NOT NULL DEFAULT 0,

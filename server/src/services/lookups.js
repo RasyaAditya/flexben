@@ -28,7 +28,7 @@ export const periodResponse = (p) => p && ({
   startDate: p.start_date,
   endDate: p.end_date,
   active: Boolean(p.active),
-  requestOpen: Boolean(p.request_open),
+  registrationOpen: Boolean(p.registration_open),
   reimbursementOpen: Boolean(p.reimbursement_open),
   limitEnabled: Boolean(p.limit_enabled),
   year: Number(p.start_date.slice(0, 4)),

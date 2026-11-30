@@ -26,16 +26,16 @@ beforeEach(() => { vi.resetAllMocks(); clearSession(); });
 
 describe('LoginView', () => {
   it('opens the default demo employee directly', async () => {
-    api.get.mockResolvedValueOnce({ personNumber: '100000' });
+    api.get.mockResolvedValueOnce({ personNumber: '478992' });
     api.post.mockResolvedValueOnce({ sessionToken: 't1', expiresAt: '2999-01-01' });
     const { router } = await mountAt('/login');
-    expect(api.post).toHaveBeenCalledWith('/api/demo/login', { personNumber: '100000' });
+    expect(api.post).toHaveBeenCalledWith('/api/demo/login', { personNumber: '478992' });
     expect(session.token).toBe('t1');
     expect(session.demo).toBe(true);
     expect(router.currentRoute.value.name).toBe('home');
   });
   it('shows the employee picker when switching users', async () => {
-    api.get.mockResolvedValueOnce([{ personNumber: '100000', fullName: 'Dhanu Koentoro Djati', department: 'Human Resources', grade: 6 }]);
+    api.get.mockResolvedValueOnce([{ personNumber: '478992', fullName: 'Dhanu Koentoro Djati', department: 'Human Resources', grade: 6 }]);
     const { wrapper } = await mountAt('/login?switch=1');
     expect(api.get).toHaveBeenCalledWith('/api/demo/users');
     expect(wrapper.text()).toContain('Dhanu Koentoro Djati');

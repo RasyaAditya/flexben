@@ -3,14 +3,14 @@ import { isLoggedIn } from './session.js';
 import HomeView from './views/HomeView.vue';
 import LoginView from './views/LoginView.vue';
 import ReimbView from './views/ReimbView.vue';
-import RequestView from './views/RequestView.vue';
+import RegistrationView from './views/RegistrationView.vue';
 import RulesView from './views/RulesView.vue';
 
 const routes = [
   { path: '/login', name: 'login', component: LoginView, meta: { title: 'Sign in' } },
   { path: '/', name: 'home', component: HomeView, meta: { auth: true, title: 'Home' } },
   { path: '/reimbursement', name: 'reimbursement', component: ReimbView, meta: { auth: true, title: 'Reimbursement' } },
-  { path: '/request', name: 'request', component: RequestView, meta: { auth: true, title: 'Request Benefit' } },
+  { path: '/registration', name: 'registration', component: RegistrationView, meta: { auth: true, title: 'Registration' } },
   { path: '/rules', name: 'rules', component: RulesView, meta: { auth: true, title: 'Rules' } },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ];

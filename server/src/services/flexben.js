@@ -9,7 +9,8 @@ import {
   activePeriod, annualLimitFor, formulaFor, getProfile, leaveLimitRow, leaveValuePerDay, periodResponse,
 } from './lookups.js';
 
-const REQUEST_LABEL = { ACTIVE: 'Active', CANCELLED: 'Cancelled' };
+const REGISTER_FIRST = 'Please complete your Registration first to get your Flexben balance';
+const REGISTRATION_LABEL = { ACTIVE: 'Active', CANCELLED: 'Cancelled' };
 const REIMB_LABEL = { RECORDED: 'Recorded', CANCELLED: 'Cancelled' };
 const MAX_NAME_LENGTH = 200;
 
@@ -76,35 +77,42 @@ export function createFlexbenService({ db, config, clock = () => new Date() }) {
         ORDER BY submitted_at DESC, id DESC LIMIT 5`, personNumber, year).map(toReimb);
     const count = one(db, "SELECT COUNT(*) AS n FROM reimbursement WHERE person_number = ? AND period_year = ? AND status = 'RECORDED'", personNumber, year).n;
     return {
-      year, years, entitlement: t.entitlement, used: t.used, balance: t.balance,
+      year, years, registered: isRegistered(personNumber, year),
+      entitlement: t.entitlement, used: t.used, balance: t.balance,
       usedPercent: t.entitlement > 0 ? Math.min(100, Math.round((t.used / t.entitlement) * 100)) : 0,
       reimbursementCount: count, rows, recent,
     };
   }
 
-  // ── Benefit requests ───────────────────────────────────────────
+  // ── Benefit registration ───────────────────────────────────────────
 
   function specialUsed(p) {
     return one(db,
-      `SELECT COALESCE(SUM(days_long_leave), 0) AS s FROM request
+      `SELECT COALESCE(SUM(days_long_leave), 0) AS s FROM registration
         WHERE person_number = ? AND status = 'ACTIVE' AND period_year BETWEEN ? AND ?`,
       p.person_number, R.specialFromYear(p.hire_date), R.specialToYear(p.hire_date)).s;
   }
 
+  function isRegistered(personNumber, year) {
+    return Boolean(one(db,
+      "SELECT 1 AS x FROM registration WHERE person_number = ? AND period_year = ? AND status = 'ACTIVE' LIMIT 1",
+      personNumber, year));
+  }
+
   function leaveUsed(personNumber, year) {
-    return one(db, "SELECT COALESCE(SUM(days_leave), 0) AS s FROM request WHERE person_number = ? AND period_year = ? AND status = 'ACTIVE'", personNumber, year).s;
+    return one(db, "SELECT COALESCE(SUM(days_leave), 0) AS s FROM registration WHERE person_number = ? AND period_year = ? AND status = 'ACTIVE'", personNumber, year).s;
   }
 
-  function requestBlockedReason(personNumber, period) {
+  function registrationBlockedReason(personNumber, period) {
     if (!period) return 'There is no active Flexben period';
-    if (!period.request_open) return 'Flexben requests are currently closed';
+    if (!period.registration_open) return 'Flexben registration is currently closed';
     const already = one(db,
-      "SELECT 1 AS x FROM request WHERE person_number = ? AND status = 'ACTIVE' AND substr(requested_on, 1, 7) = ? LIMIT 1",
+      "SELECT 1 AS x FROM registration WHERE person_number = ? AND status = 'ACTIVE' AND substr(registered_on, 1, 7) = ? LIMIT 1",
       personNumber, monthOf(today()));
-    return already ? 'You already have an active request this month' : null;
+    return already ? 'You already have an active registration this month' : null;
   }
 
-  function requestContext(personNumber) {
+  function registrationContext(personNumber) {
     const p = requireProfile(personNumber);
     const period = activePeriod(db);
     const now = today();
@@ -112,10 +120,10 @@ export function createFlexbenService({ db, config, clock = () => new Date() }) {
     const limit = annualLimitFor(db, p, now);
     const special = R.inSpecialWindow(p.worker_status, p.grade, p.hire_date, now);
     const formula = formulaFor(db, p);
-    const blocked = requestBlockedReason(personNumber, period);
+    const blocked = registrationBlockedReason(personNumber, period);
     return {
       period: periodResponse(period),
-      canRequest: blocked === null,
+      canRegister: blocked === null,
       blockedReason: blocked,
       grade: p.grade,
       leaveValuePerDay: leaveValuePerDay(db, p.grade),
@@ -129,12 +137,12 @@ export function createFlexbenService({ db, config, clock = () => new Date() }) {
     };
   }
 
-  function submitRequest(personNumber, body) {
+  function submitRegistration(personNumber, body) {
     const p = requireProfile(personNumber);
     const period = activePeriod(db);
     const sel = R.validateSelection(body || {});
     return inTransaction(db, () => {
-      const blocked = requestBlockedReason(personNumber, period);
+      const blocked = registrationBlockedReason(personNumber, period);
       if (blocked) throw conflict(blocked);
       const now = today();
       const year = yearOf(period.start_date);
@@ -150,21 +158,21 @@ export function createFlexbenService({ db, config, clock = () => new Date() }) {
       }
       if (sel.medical && formula.medical_amount <= 0) throw conflict('Medical is not available for your profile');
       if (sel.termlife && formula.termlife_amount <= 0) throw conflict('Termlife is not available for your profile');
-      const a = R.requestAmounts(sel, perDay, formula);
+      const a = R.registrationAmounts(sel, perDay, formula);
       const stamp = nowIso();
       const res = run(db,
-        `INSERT INTO request (period_id, period_year, batch, person_number, is_leave, is_long_leave, is_medical, is_termlife,
+        `INSERT INTO registration (period_id, period_year, batch, person_number, is_leave, is_long_leave, is_medical, is_termlife,
            days_leave, days_long_leave, amount_leave, amount_long_leave, amount_medical, amount_termlife, total_amount,
-           status, requested_on, requested_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?)`,
+           status, registered_on, registered_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?)`,
         period.id, year, period.batch, personNumber, +sel.leave, +sel.longLeave, +sel.medical, +sel.termlife,
         sel.daysLeave, sel.daysLongLeave, a.amountLeave, a.amountLongLeave, a.amountMedical, a.amountTermlife,
         a.total, now, stamp);
       run(db,
-        `INSERT INTO entitlement (person_number, request_id, period_year, batch, annual_leave, special_reward, medical, termlife, total, created_at)
+        `INSERT INTO entitlement (person_number, registration_id, period_year, batch, annual_leave, special_reward, medical, termlife, total, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         personNumber, res.lastInsertRowid, year, period.batch, a.amountLeave, a.amountLongLeave, a.amountMedical,
         a.amountTermlife, a.total, stamp);
-      return toRequest(one(db, 'SELECT * FROM request WHERE id = ?', res.lastInsertRowid));
+      return toRegistration(one(db, 'SELECT * FROM registration WHERE id = ?', res.lastInsertRowid));
     });
   }
 
@@ -180,35 +188,35 @@ export function createFlexbenService({ db, config, clock = () => new Date() }) {
 
   function checkSpecial(p, days, now) {
     if (!R.inSpecialWindow(p.worker_status, p.grade, p.hire_date, now)) {
-      throw conflict('You are not eligible to request Special Reward Leave');
+      throw conflict('You are not eligible to register Special Reward Leave');
     }
     const remaining = R.specialRemaining(specialUsed(p));
     if (days > remaining) throw conflict(`Special Reward Leave exceeds the remaining quota (${remaining} days)`);
   }
 
-  function listRequests(personNumber) {
+  function listRegistrations(personNumber) {
     requireProfile(personNumber);
-    return all(db, 'SELECT * FROM request WHERE person_number = ? ORDER BY requested_at DESC, id DESC', personNumber).map(toRequest);
+    return all(db, 'SELECT * FROM registration WHERE person_number = ? ORDER BY registered_at DESC, id DESC', personNumber).map(toRegistration);
   }
 
-  function cancelRequest(personNumber, id) {
+  function cancelRegistration(personNumber, id) {
     requireProfile(personNumber);
     return inTransaction(db, () => {
-      const r = one(db, 'SELECT * FROM request WHERE id = ?', Number(id));
-      if (!r) throw notFound('Request not found');
-      if (r.person_number !== personNumber) throw forbidden('This request does not belong to you');
-      if (r.status !== R.REQUEST_ACTIVE) throw conflict('This request has already been cancelled');
+      const r = one(db, 'SELECT * FROM registration WHERE id = ?', Number(id));
+      if (!r) throw notFound('Registration not found');
+      if (r.person_number !== personNumber) throw forbidden('This registration does not belong to you');
+      if (r.status !== R.REGISTRATION_ACTIVE) throw conflict('This registration has already been cancelled');
       const t = totals(personNumber, r.period_year);
       if (t.entitlement - r.total_amount < t.used) {
-        throw conflict('The limit from this request has already been used by reimbursements. Cancel the related reimbursements first');
+        throw conflict('The limit from this registration has already been used by reimbursements. Cancel the related reimbursements first');
       }
-      run(db, "UPDATE request SET status = 'CANCELLED', cancelled_at = ? WHERE id = ?", nowIso(), r.id);
-      run(db, 'DELETE FROM entitlement WHERE request_id = ?', r.id);
-      return toRequest(one(db, 'SELECT * FROM request WHERE id = ?', r.id));
+      run(db, "UPDATE registration SET status = 'CANCELLED', cancelled_at = ? WHERE id = ?", nowIso(), r.id);
+      run(db, 'DELETE FROM entitlement WHERE registration_id = ?', r.id);
+      return toRegistration(one(db, 'SELECT * FROM registration WHERE id = ?', r.id));
     });
   }
 
-  function toRequest(r) {
+  function toRegistration(r) {
     const t = totals(r.person_number, r.period_year);
     return {
       id: r.id, periodYear: r.period_year, batch: r.batch,
@@ -217,9 +225,9 @@ export function createFlexbenService({ db, config, clock = () => new Date() }) {
       daysLeave: r.days_leave, daysLongLeave: r.days_long_leave,
       amountLeave: r.amount_leave, amountLongLeave: r.amount_long_leave,
       amountMedical: r.amount_medical, amountTermlife: r.amount_termlife, total: r.total_amount,
-      status: r.status, statusLabel: REQUEST_LABEL[r.status] || r.status,
-      requestedAt: r.requested_at, cancelledAt: r.cancelled_at,
-      canCancel: r.status === R.REQUEST_ACTIVE && t.entitlement - r.total_amount >= t.used,
+      status: r.status, statusLabel: REGISTRATION_LABEL[r.status] || r.status,
+      registeredAt: r.registered_at, cancelledAt: r.cancelled_at,
+      canCancel: r.status === R.REGISTRATION_ACTIVE && t.entitlement - r.total_amount >= t.used,
     };
   }
 
@@ -234,9 +242,12 @@ export function createFlexbenService({ db, config, clock = () => new Date() }) {
     let blocked = null;
     if (!period) blocked = 'There is no active Flexben period';
     else if (!period.reimbursement_open) blocked = 'Flexben reimbursements are currently closed';
-    const t = totals(personNumber, period ? yearOf(period.start_date) : yearOf(today()));
+    const year = period ? yearOf(period.start_date) : yearOf(today());
+    const registered = isRegistered(personNumber, year);
+    if (blocked === null && !registered) blocked = REGISTER_FIRST;
+    const t = totals(personNumber, year);
     return {
-      period: periodResponse(period), canSubmit: blocked === null, blockedReason: blocked,
+      period: periodResponse(period), canSubmit: blocked === null, blockedReason: blocked, registered,
       balance: t.balance, entitlement: t.entitlement, used: t.used,
       purposes: purposes(), maxFileBytes: config.maxFileBytes, maxFiles: config.maxFiles,
     };
@@ -259,6 +270,7 @@ export function createFlexbenService({ db, config, clock = () => new Date() }) {
     const period = activePeriod(db);
     if (!period) throw conflict('There is no active Flexben period');
     if (!period.reimbursement_open) throw conflict('Flexben reimbursements are currently closed');
+    if (!isRegistered(personNumber, yearOf(period.start_date))) throw conflict(REGISTER_FIRST);
     const data = body || {};
     const purpose = one(db, 'SELECT * FROM purpose WHERE code = ? AND active = 1', String(data.purposeCode || ''));
     if (!purpose) throw badRequest('Invalid reimbursement purpose');
@@ -393,7 +405,7 @@ export function createFlexbenService({ db, config, clock = () => new Date() }) {
         { key: 'termlife', title: 'Termlife', text: 'Termlife Flexben value (Flexlife PA) based on your profile.' },
       ],
       rules: [
-        'A benefit request can be made once per month while the request period is open.',
+        'A benefit registration can be made once per month while the registration period is open.',
         'Flexben limit = the total of the benefits you selected, minus the reimbursements already recorded.',
         'A reimbursement is recorded immediately and reduces your limit; it cannot exceed the remaining limit.',
         'An invoice number cannot be reused on another reimbursement that is still recorded.',
@@ -410,7 +422,7 @@ export function createFlexbenService({ db, config, clock = () => new Date() }) {
     const lines = [];
     if (period) {
       lines.push(`Active Flexben period: batch ${period.batch} (${period.startDate} to ${period.endDate}).`);
-      lines.push(`Benefit requests: ${period.requestOpen ? 'open' : 'closed'}. Reimbursements: ${period.reimbursementOpen ? 'open' : 'closed'}.`);
+      lines.push(`Benefit registration: ${period.registrationOpen ? 'open' : 'closed'}. Reimbursements: ${period.reimbursementOpen ? 'open' : 'closed'}.`);
     } else {
       lines.push('There is currently no active Flexben period.');
     }
@@ -428,7 +440,7 @@ export function createFlexbenService({ db, config, clock = () => new Date() }) {
     .map((u) => ({ personNumber: u.person_number, fullName: u.full_name, department: u.department, grade: u.grade }));
 
   return {
-    me, summary, requestContext, submitRequest, listRequests, cancelRequest,
+    me, summary, registrationContext, submitRegistration, listRegistrations, cancelRegistration,
     reimbContext, submitReimb, listReimbs, reimbDetail, cancelReimb, reimbFile,
     rules, chatbotInfo, demoUsers, profileExists: (pn) => Boolean(getProfile(db, pn)),
     leaveLimitRow: (grade) => leaveLimitRow(db, grade),

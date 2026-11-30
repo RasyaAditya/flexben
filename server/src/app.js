@@ -87,10 +87,10 @@ export function createApp({ db, config, clock }) {
   api.get('/me', asyncSafe((req, res) => res.json(service.me(req.personNumber))));
   api.get('/summary', asyncSafe((req, res) => res.json(service.summary(req.personNumber, req.query.year))));
 
-  api.get('/requests/context', asyncSafe((req, res) => res.json(service.requestContext(req.personNumber))));
-  api.get('/requests', asyncSafe((req, res) => res.json(service.listRequests(req.personNumber))));
-  api.post('/requests', asyncSafe((req, res) => res.status(201).json(service.submitRequest(req.personNumber, req.body))));
-  api.post('/requests/:id/cancel', asyncSafe((req, res) => res.json(service.cancelRequest(req.personNumber, req.params.id))));
+  api.get('/registrations/context', asyncSafe((req, res) => res.json(service.registrationContext(req.personNumber))));
+  api.get('/registrations', asyncSafe((req, res) => res.json(service.listRegistrations(req.personNumber))));
+  api.post('/registrations', asyncSafe((req, res) => res.status(201).json(service.submitRegistration(req.personNumber, req.body))));
+  api.post('/registrations/:id/cancel', asyncSafe((req, res) => res.json(service.cancelRegistration(req.personNumber, req.params.id))));
 
   api.get('/reimbursements/context', asyncSafe((req, res) => res.json(service.reimbContext(req.personNumber))));
   api.get('/reimbursements', asyncSafe((req, res) => res.json(service.listReimbs(req.personNumber, req.query))));

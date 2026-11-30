@@ -86,7 +86,7 @@ describe('limit dan saldo', () => {
     assert.equal((await t.call('GET', '/api/summary?year=1999', { token })).data.year, 2026);
     assert.equal((await t.call('GET', '/api/summary?year=abc', { token })).data.year, 2026);
   });
-  it('karyawan tanpa request punya limit 0 dan tidak error', async () => {
+  it('karyawan tanpa registration punya limit 0 dan tidak error', async () => {
     const s = (await t.call('GET', '/api/summary', { token: await t.login('100003') })).data;
     assert.equal(s.entitlement, 0);
     assert.equal(s.balance, 0);
@@ -221,71 +221,71 @@ describe('ajukan reimbursement (tanpa approval)', () => {
   });
 });
 
-describe('benefit requests (no approval)', () => {
+describe('benefit registration (no approval)', () => {
   it('adds to the limit immediately, once per month', async () => {
     const token = await t.login('100003');
-    const ctx = (await t.call('GET', '/api/requests/context', { token })).data;
-    assert.equal(ctx.canRequest, true);
+    const ctx = (await t.call('GET', '/api/registrations/context', { token })).data;
+    assert.equal(ctx.canRegister, true);
     assert.equal(ctx.specialEligible, false);
-    const r = await t.call('POST', '/api/requests', { token, body: { leave: true, daysLeave: 3, medical: true } });
+    const r = await t.call('POST', '/api/registrations', { token, body: { leave: true, daysLeave: 3, medical: true } });
     assert.equal(r.status, 201);
     // grade 3: 100k+3*150k=550k/day; medical single = 1.5M+750k
     assert.equal(r.data.amountLeave, 1_650_000);
     assert.equal(r.data.amountMedical, 2_250_000);
     assert.equal(r.data.total, 3_900_000);
     assert.equal((await t.call('GET', '/api/summary', { token })).data.entitlement, 3_900_000);
-    const again = await t.call('POST', '/api/requests', { token, body: { termlife: true } });
+    const again = await t.call('POST', '/api/registrations', { token, body: { termlife: true } });
     assert.equal(again.status, 409);
     assert.match(again.data.error.message, /this month/);
-    assert.equal((await t.call('GET', '/api/requests/context', { token })).data.canRequest, false);
+    assert.equal((await t.call('GET', '/api/registrations/context', { token })).data.canRegister, false);
   });
   it('limit cuti tahunan dan special reward ditegakkan', async () => {
     const rizky = await t.login('100005'); // 10 hari terpakai, limit grade 10 di atas 5 tahun = 14
-    const over = await t.call('POST', '/api/requests', { token: rizky, body: { leave: true, daysLeave: 5 } });
+    const over = await t.call('POST', '/api/registrations', { token: rizky, body: { leave: true, daysLeave: 5 } });
     assert.equal(over.status, 409);
     assert.match(over.data.error.message, /exceeds the limit/);
     const siti = await t.login('100002'); // 11 tahun masa kerja: di luar jendela special
-    const notEligible = await t.call('POST', '/api/requests', { token: siti, body: { longLeave: true, daysLongLeave: 2 } });
+    const notEligible = await t.call('POST', '/api/registrations', { token: siti, body: { longLeave: true, daysLongLeave: 2 } });
     assert.equal(notEligible.status, 409);
     assert.match(notEligible.data.error.message, /not eligible/);
-    const tooMuch = await t.call('POST', '/api/requests', { token: rizky, body: { longLeave: true, daysLongLeave: 7 } });
+    const tooMuch = await t.call('POST', '/api/registrations', { token: rizky, body: { longLeave: true, daysLongLeave: 7 } });
     assert.equal(tooMuch.status, 409);
     assert.match(tooMuch.data.error.message, /remaining quota \(6 days\)/);
   });
   it('validasi pilihan, dan periode ditutup', async () => {
     const token = await t.login('100007');
-    assert.equal((await t.call('POST', '/api/requests', { token, body: {} })).status, 400);
-    assert.equal((await t.call('POST', '/api/requests', { token, body: { leave: true, daysLeave: 0 } })).status, 400);
-    t.db.exec('UPDATE period SET request_open = 0 WHERE active = 1');
+    assert.equal((await t.call('POST', '/api/registrations', { token, body: {} })).status, 400);
+    assert.equal((await t.call('POST', '/api/registrations', { token, body: { leave: true, daysLeave: 0 } })).status, 400);
+    t.db.exec('UPDATE period SET registration_open = 0 WHERE active = 1');
     try {
-      const r = await t.call('POST', '/api/requests', { token, body: { medical: true } });
+      const r = await t.call('POST', '/api/registrations', { token, body: { medical: true } });
       assert.equal(r.status, 409);
       assert.match(r.data.error.message, /closed/);
-    } finally { t.db.exec('UPDATE period SET request_open = 1 WHERE active = 1'); }
+    } finally { t.db.exec('UPDATE period SET registration_open = 1 WHERE active = 1'); }
   });
-  it('Maya already requested this month so the form is blocked', async () => {
-    const ctx = (await t.call('GET', '/api/requests/context', { token: await t.login('100006') })).data;
-    assert.equal(ctx.canRequest, false);
+  it('Maya already registered this month so the form is blocked', async () => {
+    const ctx = (await t.call('GET', '/api/registrations/context', { token: await t.login('100006') })).data;
+    assert.equal(ctx.canRegister, false);
     assert.match(ctx.blockedReason, /this month/);
   });
-  it('pembatalan request: ditolak bila limitnya sudah terpakai, boleh bila belum', async () => {
+  it('pembatalan registration: ditolak bila limitnya sudah terpakai, boleh bila belum', async () => {
     const andi = await t.login('100001');
-    const list = (await t.call('GET', '/api/requests', { token: andi })).data;
+    const list = (await t.call('GET', '/api/registrations', { token: andi })).data;
     const active = list.find((r) => r.status === 'ACTIVE' && r.periodYear === 2026);
     assert.equal(active.canCancel, false);
-    const blocked = await t.call('POST', `/api/requests/${active.id}/cancel`, { token: andi });
+    const blocked = await t.call('POST', `/api/registrations/${active.id}/cancel`, { token: andi });
     assert.equal(blocked.status, 409);
     assert.match(blocked.data.error.message, /already been used/);
     const budi = await t.login('100003');
-    const mine = (await t.call('GET', '/api/requests', { token: budi })).data[0];
+    const mine = (await t.call('GET', '/api/registrations', { token: budi })).data[0];
     assert.equal(mine.canCancel, true);
-    const done = await t.call('POST', `/api/requests/${mine.id}/cancel`, { token: budi });
+    const done = await t.call('POST', `/api/registrations/${mine.id}/cancel`, { token: budi });
     assert.equal(done.data.status, 'CANCELLED');
     assert.equal((await t.call('GET', '/api/summary', { token: budi })).data.entitlement, 0);
-    assert.equal((await t.call('POST', `/api/requests/${mine.id}/cancel`, { token: budi })).status, 409);
-    assert.equal((await t.call('POST', `/api/requests/${mine.id}/cancel`, { token: andi })).status, 403);
-    // setelah dibatalkan, bulan ini bebas request lagi
-    assert.equal((await t.call('GET', '/api/requests/context', { token: budi })).data.canRequest, true);
+    assert.equal((await t.call('POST', `/api/registrations/${mine.id}/cancel`, { token: budi })).status, 409);
+    assert.equal((await t.call('POST', `/api/registrations/${mine.id}/cancel`, { token: andi })).status, 403);
+    // setelah dibatalkan, bulan ini bebas registration lagi
+    assert.equal((await t.call('GET', '/api/registrations/context', { token: budi })).data.canRegister, true);
   });
 });
 
@@ -306,7 +306,7 @@ describe('default demo user (Dhanu Koentoro Djati)', () => {
   it('exposes the default demo employee and opens his data directly', async () => {
     const d = await t.call('GET', '/api/demo/default');
     assert.equal(d.status, 200);
-    assert.equal(d.data.personNumber, '100000');
+    assert.equal(d.data.personNumber, '478992');
     const token = await t.login(d.data.personNumber);
     const me = (await t.call('GET', '/api/me', { token })).data;
     assert.equal(me.fullName, 'Dhanu Koentoro Djati');
@@ -316,18 +316,43 @@ describe('default demo user (Dhanu Koentoro Djati)', () => {
     assert.equal(me.period.startDate, '2026-04-01');
     assert.equal(me.period.endDate, '2027-03-31');
   });
-  it('has the approved limits from the HRMS and a recorded history below the limit', async () => {
-    const token = await t.login('100000');
+  it('starts with no registration, no balance and no reimbursements', async () => {
+    const token = await t.login('478992');
     const s = (await t.call('GET', '/api/summary', { token })).data;
     assert.equal(s.year, 2026);
+    assert.equal(s.registered, false);
+    assert.equal(s.rows.length, 0);
+    assert.equal(s.entitlement, 0);
+    assert.equal(s.balance, 0);
+    assert.equal((await t.call('GET', '/api/reimbursements', { token })).data.length, 0);
+    const ctx = (await t.call('GET', '/api/reimbursements/context', { token })).data;
+    assert.equal(ctx.registered, false);
+    assert.equal(ctx.canSubmit, false);
+    assert.match(ctx.blockedReason, /Registration first/);
+  });
+  it('refuses a reimbursement before registering', async () => {
+    const token = await t.login('478992');
+    const r = await reimbNew(token, { purposeCode: 'MCU', invoiceOrPhoneNo: 'INV-FIRST-1', amount: 100000 }, []);
+    assert.equal(r.status, 409);
+    assert.match(r.data.error.message, /Registration first/);
+  });
+  it('gets the approved limits from the HRMS after registering, then can reimburse', async () => {
+    const token = await t.login('478992');
+    const reg = await t.call('POST', '/api/registrations', { token, body: { leave: true, daysLeave: 6, medical: true, termlife: true } });
+    assert.equal(reg.status, 201);
+    const s = (await t.call('GET', '/api/summary', { token })).data;
+    assert.equal(s.registered, true);
     assert.equal(s.rows.length, 1);
     assert.equal(s.rows[0].annualLeave, 6_000_000);
     assert.equal(s.rows[0].specialReward, 0);
     assert.equal(s.rows[0].termlife, 781_875);
     assert.equal(s.rows[0].medical, 7_601_000);
     assert.equal(s.entitlement, 14_382_875);
-    assert.equal(s.used, 5_800_000);
-    assert.equal(s.balance, 8_582_875);
+    assert.equal(s.used, 0);
+    assert.equal(s.balance, 14_382_875);
+    const ok = await reimbNew(token, { purposeCode: 'MCU', invoiceOrPhoneNo: 'INV-DHANU-1', amount: 2_500_000 }, []);
+    assert.equal(ok.status, 201);
+    assert.equal((await t.call('GET', '/api/summary', { token })).data.balance, 11_882_875);
   });
   it('is hidden when demo mode is off or the default employee does not exist', async () => {
     const off = await startApp({ demoMode: false });

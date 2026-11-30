@@ -1,4 +1,5 @@
 <script setup>
+import { RouterLink } from 'vue-router';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api } from '../api.js';
 import { useToast } from '../composables/useToast.js';
@@ -86,8 +87,11 @@ async function onChanged() {
       <button type="button" class="btn btn-primary" :disabled="!ctx || !ctx.canSubmit || ctx.balance <= 0" @click="showForm = true"><Icon name="plus" /> New reimbursement</button>
     </div>
 
-    <p v-if="ctx && !ctx.canSubmit" class="banner banner-warn" role="status"><Icon name="info" /> {{ ctx.blockedReason }}</p>
-    <p v-else-if="ctx && ctx.balance <= 0" class="banner banner-info" role="status"><Icon name="info" /> Your remaining limit is Rp 0, so you cannot submit a reimbursement. Add limit through Request Benefit.</p>
+    <p v-if="ctx && !ctx.canSubmit" class="banner banner-warn" role="status">
+      <Icon name="info" /> <span>{{ ctx.blockedReason }}</span>
+      <RouterLink v-if="ctx.registered === false" class="btn-link banner-link" to="/registration">Go to Registration</RouterLink>
+    </p>
+    <p v-else-if="ctx && ctx.balance <= 0" class="banner banner-info" role="status"><Icon name="info" /> Your remaining limit is Rp 0, so you cannot submit a reimbursement. Add balance through Registration.</p>
 
     <section class="card">
       <div class="filters">
