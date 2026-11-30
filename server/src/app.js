@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import compression from 'compression';
 import express from 'express';
 import multer from 'multer';
 import { createToken, keysMatch, verifyToken } from './auth.js';
@@ -27,6 +28,7 @@ export function createApp({ db, config, clock }) {
   });
 
   app.disable('x-powered-by');
+  app.use(compression());
   app.use(express.json({ limit: '100kb' }));
   app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -118,8 +120,13 @@ export function createApp({ db, config, clock }) {
   // ── Frontend (build output) ────────────────────────────────────
   const indexFile = path.join(config.clientDir, 'index.html');
   if (fs.existsSync(indexFile)) {
+    // Hashed build assets never change, so they cache for a year; index.html is always revalidated so a new deploy shows up at once.
+    app.use('/assets', express.static(path.join(config.clientDir, 'assets'), { immutable: true, maxAge: '365d' }));
     app.use(express.static(config.clientDir, { index: false, maxAge: '1h' }));
-    app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(indexFile));
+    app.get(/^\/(?!api\/).*/, (_req, res) => {
+      res.set('Cache-Control', 'no-cache');
+      res.sendFile(indexFile);
+    });
   }
 
   // eslint-disable-next-line no-unused-vars

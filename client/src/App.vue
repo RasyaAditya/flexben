@@ -17,8 +17,8 @@ const initials = computed(() => (session.profile?.fullName || '?').split(/\s+/).
 
 const tabs = [
   { to: '/', label: 'Home', icon: 'home' },
-  { to: '/reimbursement', label: 'Reimbursement', icon: 'receipt' },
   { to: '/registration', label: 'Registration', icon: 'clipboard' },
+  { to: '/reimbursement', label: 'Reimbursement', icon: 'receipt' },
   { to: '/rules', label: 'Rules', icon: 'book' },
 ];
 
@@ -68,6 +68,7 @@ function logout() {
 </template>
 
 <style>
+html.splash-flying .brand-mark { opacity: 0; }
 .topbar { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, .8); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
 .topbar .topbar-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; padding-bottom: 8px; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
