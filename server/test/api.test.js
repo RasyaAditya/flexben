@@ -336,6 +336,14 @@ describe('default demo user (Dhanu Koentoro Djati)', () => {
     assert.equal(r.status, 409);
     assert.match(r.data.error.message, /Registration first/);
   });
+  it('rejects exchanging more than 6 days of annual leave', async () => {
+    const token = await t.login('478992');
+    const r = await t.call('POST', '/api/registrations', { token, body: { leave: true, daysLeave: 7 } });
+    assert.equal(r.status, 409);
+    assert.match(r.data.error.message, /exceeds the limit \(limit 6 days/);
+    const ctx = (await t.call('GET', '/api/registrations/context', { token })).data;
+    assert.equal(ctx.annualLimit, 6);
+  });
   it('gets the approved limits from the HRMS after registering, then can reimburse', async () => {
     const token = await t.login('478992');
     const reg = await t.call('POST', '/api/registrations', { token, body: { leave: true, daysLeave: 6, medical: true, termlife: true } });

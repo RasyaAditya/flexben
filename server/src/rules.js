@@ -11,6 +11,8 @@ export const REGISTRATION_CANCELLED = 'CANCELLED';
 export const REIMB_RECORDED = 'RECORDED';
 export const REIMB_CANCELLED = 'CANCELLED';
 
+/** Annual leave can be exchanged for at most this many days per period, whatever the grade table says. */
+export const ANNUAL_MAX_DAYS = 6;
 export const SPECIAL_MAX_DAYS = 12;
 export const SPECIAL_MIN_GRADE = 2;
 export const MAX_GRADE = 12;
@@ -46,6 +48,14 @@ export function longServiceLimit(grade) {
  * otherwise from the limit table (under or over 5 years). null when the grade has no rule.
  */
 export function annualLimit(grade, hireDate, today, limitRow) {
+  const raw = rawAnnualLimit(grade, hireDate, today, limitRow);
+  return raw === null ? null : capAnnual(raw);
+}
+
+/** Applies the global exchange cap (ANNUAL_MAX_DAYS) to a grade limit. */
+export const capAnnual = (days) => (days === null || days === undefined ? null : Math.min(days, ANNUAL_MAX_DAYS));
+
+function rawAnnualLimit(grade, hireDate, today, limitRow) {
   if (isLongService(hireDate, today)) return longServiceLimit(grade);
   if (!limitRow) return null;
   const overFive = Boolean(hireDate) && today >= addYears(hireDate, SPECIAL_FROM_YEARS);

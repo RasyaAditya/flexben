@@ -6,7 +6,7 @@ Alur: user **Registration** dulu (pilih benefit) -> saldo & reimbursement baru t
 **Stack:** Node 22.13+ (Express, `node:sqlite`) + Vue 3 (Vite). Tidak butuh database eksternal.
 
 ## Fitur
-- Splash animasi "HRMS · Flexible Benefit" saat pertama dibuka (bisa di-skip klik/Esc/Enter)
+- Splash animasi "HRIS · Flexible Benefit" saat pertama dibuka (tanpa tombol skip; klik/Esc/Enter tetap bisa melewati)
 - Home: sebelum Registration hanya tampil onboarding; setelah Registration tampil saldo, terpakai, rincian
 - Lihat limit & sisa saldo Flexben per tahun
 - Riwayat reimbursement (filter, detail, lampiran PDF, batalkan)

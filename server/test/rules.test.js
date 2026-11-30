@@ -35,10 +35,13 @@ describe('rules: cuti dan special reward', () => {
   });
   it('batas cuti tahunan: di bawah/atas 5 tahun dan tanpa aturan', () => {
     const row = { max_under_5y: 10, max_over_5y: 12 };
-    assert.equal(R.annualLimit(5, '2024-01-01', '2026-11-30', row), 10);
-    assert.equal(R.annualLimit(5, '2021-01-01', '2026-11-30', row), 12);
-    assert.equal(R.annualLimit(5, '2010-01-01', '2026-11-30', row), 10);
+    assert.equal(R.annualLimit(5, '2024-01-01', '2026-11-30', row), 6);
+    assert.equal(R.annualLimit(5, '2021-01-01', '2026-11-30', row), 6);
+    assert.equal(R.annualLimit(5, '2010-01-01', '2026-11-30', row), 6);
+    assert.equal(R.annualLimit(1, '2024-01-01', '2026-11-30', { max_under_5y: 4, max_over_5y: 5 }), 4);
     assert.equal(R.annualLimit(5, '2024-01-01', '2026-11-30', null), null);
+    assert.equal(R.capAnnual(14), 6);
+    assert.equal(R.capAnnual(null), null);
   });
   it('special reward hanya FTE, 5 sampai 8 tahun, grade 2 sampai 12', () => {
     const today = '2026-11-30';

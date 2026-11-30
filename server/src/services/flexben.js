@@ -392,14 +392,14 @@ export function createFlexbenService({ db, config, clock = () => new Date() }) {
     const now = today();
     const grades = all(db, 'SELECT v.grade, v.amount, l.max_under_5y, l.max_over_5y FROM leave_value v LEFT JOIN leave_limit l ON l.grade = v.grade ORDER BY v.grade')
       .map((g) => ({
-        grade: g.grade, valuePerDay: g.amount, maxUnder5y: g.max_under_5y, maxOver5y: g.max_over_5y,
-        maxLongService: R.longServiceLimit(g.grade),
+        grade: g.grade, valuePerDay: g.amount, maxUnder5y: R.capAnnual(g.max_under_5y), maxOver5y: R.capAnnual(g.max_over_5y),
+        maxLongService: R.capAnnual(R.longServiceLimit(g.grade)),
       }));
     return {
       today: now,
       period: periodResponse(activePeriod(db)),
       benefits: [
-        { key: 'annualLeave', title: 'Annual Leave', text: 'Annual leave converted into Flexben value: number of days multiplied by the per-day value for your grade.' },
+        { key: 'annualLeave', title: 'Annual Leave', text: `Annual leave converted into Flexben value: number of days multiplied by the per-day value for your grade. At most ${R.ANNUAL_MAX_DAYS} days can be exchanged.` },
         { key: 'specialReward', title: 'Special Reward Leave', text: `Only for FTE employees in grade ${R.SPECIAL_MIN_GRADE} to ${R.MAX_GRADE} with 5 to 8 years of service, up to ${R.SPECIAL_MAX_DAYS} days.` },
         { key: 'medical', title: 'Medical', text: 'Medical Flexben value based on your profile (grade, marital status, spouse and child coverage).' },
         { key: 'termlife', title: 'Termlife', text: 'Termlife Flexben value (Flexlife PA) based on your profile.' },
