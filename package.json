@@ -1,0 +1,12 @@
+{
+  "name": "flexben",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Flexben standalone: root scripts so hosts (Railway, Render) detect Node and run the right commands",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "build": "cd client && npm install && npm run build && cd ../server && npm install",
+    "start": "cd server && npm start",
+    "test": "cd server && npm test && cd ../client && npm test"
+  }
+}
