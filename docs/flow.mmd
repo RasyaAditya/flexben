@@ -1,0 +1,22 @@
+flowchart TD
+  U([Karyawan]) --> C["Chatbot di aplikasi group<br/>tanya soal Flexben"]
+  C -->|"GET /api/chatbot/flexben-info"| I["Jawaban chatbot:<br/>pengaturan Flexben + link"]
+  C -->|"POST /api/chatbot/link (API key)<br/>personNumber"| T["Link personal<br/>/?token=... (berlaku singkat)"]
+  I --> L
+  T --> L["Buka aplikasi Flexben"]
+  L --> V{"Token valid?"}
+  V -->|tidak| E["Halaman 'Link tidak valid'<br/>(demo: pilih karyawan dummy)"]
+  V -->|ya| H["Beranda: limit, terpakai, sisa"]
+  H --> R["Reimbursement"]
+  H --> Q["Request benefit"]
+  H --> K["Ketentuan"]
+  R --> R1["Lihat riwayat + detail + lampiran"]
+  R --> R2["Ajukan reimburse"]
+  R2 --> R3{"Periode buka, nomor valid,<br/>jumlah <= sisa limit?"}
+  R3 -->|tidak| R4["Pesan error di form"]
+  R3 -->|ya| R5["Langsung tercatat (tanpa approval)<br/>sisa limit berkurang"]
+  Q --> Q1{"Periode buka, 1x per bulan,<br/>cuti <= limit grade,<br/>special reward berhak?"}
+  Q1 -->|tidak| Q2["Pesan error di form"]
+  Q1 -->|ya| Q3["Langsung jadi limit (tanpa approval)<br/>entitlement bertambah"]
+  R5 --> H
+  Q3 --> H

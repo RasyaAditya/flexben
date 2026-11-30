@@ -1,0 +1,64 @@
+erDiagram
+  PROFILE ||--o{ REQUEST : "mengajukan"
+  PROFILE ||--o{ REIMBURSEMENT : "mengajukan"
+  PERIOD ||--o{ REQUEST : "dalam"
+  PERIOD ||--o{ REIMBURSEMENT : "dalam"
+  REQUEST ||--o| ENTITLEMENT : "menghasilkan (langsung)"
+  PROFILE ||--o{ ENTITLEMENT : "punya limit"
+  PURPOSE ||--o{ REIMBURSEMENT : "tujuan"
+  REIMBURSEMENT ||--o{ REIMB_FILE : "lampiran PDF"
+  PROFILE }o--|| LEAVE_VALUE : "nilai per hari (grade)"
+  PROFILE }o--|| LEAVE_LIMIT : "batas cuti (grade)"
+  PROFILE }o--o| FORMULA : "medical dan termlife"
+  PROFILE { text person_number PK
+    text full_name
+    int grade
+    date hire_date
+    text worker_status }
+  PERIOD { int id PK
+    int batch
+    date start_date
+    date end_date
+    bool active
+    bool request_open
+    bool reimbursement_open }
+  REQUEST { int id PK
+    text person_number FK
+    int period_id FK
+    int days_leave
+    int days_long_leave
+    bool medical
+    bool termlife
+    text status "ACTIVE atau CANCELLED" }
+  ENTITLEMENT { int id PK
+    int request_id FK
+    int period_year
+    num annual_leave
+    num special_reward
+    num medical
+    num termlife
+    num total }
+  REIMBURSEMENT { int id PK
+    text person_number FK
+    int period_id FK
+    text purpose_code FK
+    text invoice_or_phone_no
+    num amount
+    num balance_after
+    text status "RECORDED atau CANCELLED" }
+  REIMB_FILE { int id PK
+    int reimbursement_id FK
+    text stored_name
+    text original_name }
+  PURPOSE { text code PK
+    text purpose
+    bool needs_phone }
+  LEAVE_VALUE { int grade PK
+    num amount }
+  LEAVE_LIMIT { int grade PK
+    int max_under_5y
+    int max_over_5y }
+  FORMULA { int id PK
+    text grade_gender_marital_etc
+    num medical_amount
+    num termlife_amount }
