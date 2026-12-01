@@ -24,6 +24,13 @@ describe('ErrorDialog', () => {
     expect(document.querySelector('[data-testid="error-dialog"]')).toBeNull();
   });
 
+  it('is centered on every screen size', async () => {
+    const w = open();
+    showErrorDialog('x');
+    await w.vm.$nextTick();
+    expect(document.querySelector('.modal-backdrop').classList.contains('is-center')).toBe(true);
+  });
+
   it('routes toast.error through the popup', async () => {
     const w = open();
     useToast().error('Cannot cancel');

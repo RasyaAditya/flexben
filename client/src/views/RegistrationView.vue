@@ -7,6 +7,7 @@ import ModalDialog from '../components/ModalDialog.vue';
 import StateBlock from '../components/StateBlock.vue';
 import StatusChip from '../components/StatusChip.vue';
 import { benefitSummary, formatDate, periodLabel, rupiah } from '../format.js';
+import { features } from '../features.js';
 import { showErrorDialog } from '../composables/useErrorDialog.js';
 
 const toast = useToast();
@@ -20,6 +21,7 @@ const serverError = ref('');
 watch(serverError, (m) => showErrorDialog(m));
 const touched = ref(false);
 const confirming = ref(false);
+const canCancel = features.registrationCancel;
 const cancelling = ref(0);
 const cancelTarget = ref(null);
 
@@ -196,8 +198,8 @@ onMounted(load);
             <div class="h-side">
               <span class="num" :class="{ struck: r.status !== 'ACTIVE' }"><strong>{{ rupiah(r.total) }}</strong></span>
               <StatusChip :status="r.status" :label="r.statusLabel" />
-              <button v-if="r.status === 'ACTIVE' && r.canCancel" type="button" class="btn btn-danger btn-sm" :disabled="cancelling === r.id" @click="cancelTarget = r">Cancel</button>
-              <small v-else-if="r.status === 'ACTIVE'" class="muted">Limit already used</small>
+              <button v-if="canCancel && r.status === 'ACTIVE' && r.canCancel" type="button" class="btn btn-danger btn-sm" :disabled="cancelling === r.id" @click="cancelTarget = r">Cancel</button>
+              <small v-else-if="canCancel && r.status === 'ACTIVE'" class="muted">Limit already used</small>
             </div>
           </li>
         </ul>
@@ -205,7 +207,7 @@ onMounted(load);
     </template>
 
     <ModalDialog v-if="confirming" title="Submit registration?" @close="!busy && (confirming = false)">
-      <p>Your Flexben balance will be <strong class="num">{{ rupiah(estimate) }}</strong> and available immediately. You can cancel the registration as long as its balance has not been used by reimbursements.</p>
+      <p>Your Flexben balance will be <strong class="num">{{ rupiah(estimate) }}</strong> and available immediately.<template v-if="canCancel"> You can cancel the registration as long as its balance has not been used by reimbursements.</template></p>
       <template #footer>
         <button type="button" class="btn btn-ghost" :disabled="busy" data-autofocus @click="confirming = false">Review again</button>
         <button type="button" class="btn btn-primary" :disabled="busy" @click="submit">{{ busy ? 'Submitting…' : 'Yes, register' }}</button>

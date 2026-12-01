@@ -5,7 +5,7 @@ import ModalDialog from './ModalDialog.vue';
 </script>
 
 <template>
-  <ModalDialog v-if="errorDialog.open" :title="errorDialog.title" @close="closeErrorDialog">
+  <ModalDialog v-if="errorDialog.open" center :title="errorDialog.title" @close="closeErrorDialog">
     <div class="err" role="alert" data-testid="error-dialog">
       <span class="err-ico"><Icon name="alert" :size="26" /></span>
       <p class="err-msg">{{ errorDialog.message }}</p>

@@ -5,6 +5,7 @@ const props = defineProps({
   title: { type: String, required: true },
   wide: { type: Boolean, default: false },
   closable: { type: Boolean, default: true },
+  center: { type: Boolean, default: false },
 });
 const emit = defineEmits(['close']);
 const panel = ref(null);
@@ -47,7 +48,7 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <div class="modal-backdrop" @mousedown.self="closable && emit('close')">
+    <div class="modal-backdrop" :class="{ 'is-center': center }" @mousedown.self="closable && emit('close')">
       <div ref="panel" class="modal" :class="{ 'modal-wide': wide }" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
         <header class="modal-head">
           <h2>{{ title }}</h2>
@@ -75,6 +76,9 @@ onBeforeUnmount(() => {
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
 @media (max-width: 560px) {
+  .modal-backdrop.is-center { align-items: center; padding: 16px; }
+  .modal-backdrop.is-center .modal { max-width: 420px; border-radius: 20px; }
+  .modal-backdrop.is-center .modal-foot { border-radius: 0 0 20px 20px; }
   .modal-backdrop { align-items: end; padding: 0; }
   .modal, .modal-wide { max-width: none; max-height: 92vh; border-radius: 20px 20px 0 0; }
   .modal-foot { border-radius: 0; }
