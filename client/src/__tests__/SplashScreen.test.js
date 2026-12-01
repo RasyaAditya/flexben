@@ -9,7 +9,7 @@ describe('SplashScreen', () => {
   it('plays, fades out and then reports done', () => {
     const w = mount(SplashScreen);
     expect(w.find('[data-testid="splash"]').exists()).toBe(true);
-    expect(w.find('h1').attributes('aria-label')).toBe('HRIS');
+    expect(w.find('h1').attributes('aria-label')).toBe('HyPE');
     expect(w.text()).toContain('Flexible Benefit');
     expect(w.classes()).not.toContain('leaving');
     vi.advanceTimersByTime(2600);

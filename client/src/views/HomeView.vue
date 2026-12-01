@@ -2,8 +2,8 @@
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '../api.js';
+import GuidelineFaq from '../components/GuidelineFaq.vue';
 import Icon from '../components/Icon.vue';
-import ProgressBar from '../components/ProgressBar.vue';
 import StateBlock from '../components/StateBlock.vue';
 import StatusChip from '../components/StatusChip.vue';
 import { formatDate, periodLabel, rupiah } from '../format.js';
@@ -59,9 +59,9 @@ onMounted(() => load());
     </div>
 
     <template v-if="loading && !data">
-      <div class="skeleton" style="height: 190px; border-radius: 20px" />
-      <div class="grid-3"><div v-for="n in 3" :key="n" class="skeleton" style="height: 92px; border-radius: 16px" /></div>
-      <div class="skeleton" style="height: 220px; border-radius: 16px" />
+      <div class="skeleton" style="height: 210px; border-radius: 26px" />
+      <div class="grid-3"><div v-for="n in 3" :key="n" class="skeleton" style="height: 92px; border-radius: 18px" /></div>
+      <div class="skeleton" style="height: 220px; border-radius: 22px" />
     </template>
 
     <div v-else-if="error && !data" class="card"><StateBlock kind="error" title="Unable to load your data" :text="error" action-label="Reload" @action="load(year)" /></div>
@@ -88,23 +88,26 @@ onMounted(() => load());
       <section v-if="data.registered" class="hero" :class="{ 'is-loading': loading }" aria-labelledby="hero-title">
         <div class="hero-top">
           <div>
-            <p id="hero-title" class="hero-label">Remaining Flexben balance · {{ periodLabel(data.year) }}</p>
-            <p class="hero-amount num">{{ rupiah(data.balance) }}</p>
+            <p id="hero-title" class="hero-label">Flexben Balance · {{ periodLabel(data.year) }}</p>
+            <p class="hero-amount num" data-testid="balance">{{ rupiah(data.balance) }}</p>
           </div>
           <span v-if="period" class="hero-chip">Batch {{ period.batch }} · {{ period.registrationOpen || period.reimbursementOpen ? 'Period open' : 'Period closed' }}</span>
         </div>
-        <ProgressBar :percent="data.usedPercent" />
-        <div class="hero-foot">
-          <span>Used {{ rupiah(data.used) }} ({{ data.usedPercent }}%)</span>
-          <span>Total balance {{ rupiah(data.entitlement) }}</span>
-        </div>
+        <nav class="quick" aria-label="Quick actions">
+          <RouterLink class="qa" to="/reimbursement"><span class="qa-ico"><Icon name="receipt" :size="22" /></span><span>Reimburse</span></RouterLink>
+          <RouterLink class="qa" to="/registration"><span class="qa-ico"><Icon name="clipboard" :size="22" /></span><span>Registration</span></RouterLink>
+          <RouterLink class="qa" to="/reimbursement"><span class="qa-ico"><Icon name="history" :size="22" /></span><span>History</span></RouterLink>
+          <a class="qa" href="#guideline"><span class="qa-ico"><Icon name="help" :size="22" /></span><span>Guide &amp; FAQ</span></a>
+        </nav>
       </section>
 
       <div v-if="data.registered" class="grid-3 stat-row">
-        <div class="card stat"><span class="stat-ico"><Icon name="wallet" /></span><div><p class="stat-label">Total balance</p><p class="stat-val num">{{ rupiah(data.entitlement) }}</p></div></div>
-        <div class="card stat"><span class="stat-ico stat-ico--pink"><Icon name="receipt" /></span><div><p class="stat-label">Used</p><p class="stat-val num">{{ rupiah(data.used) }}</p></div></div>
+        <div class="card stat"><span class="stat-ico"><Icon name="wallet" /></span><div><p class="stat-label">Flexben Entitlement</p><p class="stat-val num">{{ rupiah(data.entitlement) }}</p></div></div>
+        <div class="card stat"><span class="stat-ico stat-ico--pink"><Icon name="receipt" /></span><div><p class="stat-label">Flexben Used</p><p class="stat-val num">{{ rupiah(data.used) }}</p></div></div>
         <div class="card stat"><span class="stat-ico stat-ico--green"><Icon name="check" /></span><div><p class="stat-label">Recorded reimbursements</p><p class="stat-val num">{{ data.reimbursementCount }}</p></div></div>
       </div>
+
+      <GuidelineFaq />
 
       <section v-if="session.profile" class="card profile" aria-labelledby="profile-title">
         <div class="card-head"><h2 id="profile-title" class="card-title">My Flexben profile</h2></div>
@@ -150,26 +153,26 @@ onMounted(() => load());
           <StateBlock v-else title="No reimbursements yet" text="The reimbursements you submit will appear here." />
         </section>
       </template>
-
-      <div v-if="data.registered" class="actions">
-        <RouterLink class="btn btn-primary" to="/reimbursement"><Icon name="receipt" /> New reimbursement</RouterLink>
-        <RouterLink class="btn btn-ghost" to="/registration"><Icon name="clipboard" /> Registration</RouterLink>
-      </div>
     </template>
   </div>
 </template>
 
 <style scoped>
 .year-pick { width: 160px; }
-.hero { position: relative; overflow: hidden; padding: 26px; border-radius: 26px; color: #fff; display: grid; gap: 16px; background: linear-gradient(135deg, #2b31c8 0%, #4650e6 55%, #6c77ff 100%); box-shadow: 0 18px 40px rgba(60, 70, 220, .26); transition: opacity .2s; }
+.hero { position: relative; overflow: hidden; padding: 26px; border-radius: 28px; color: #fff; display: grid; gap: 22px; background: radial-gradient(120% 140% at 100% 0%, #5a63ff 0%, rgba(90, 99, 255, 0) 55%), linear-gradient(135deg, #0a0f9c 0%, #2330cf 60%, #3f4cf0 100%); box-shadow: 0 20px 44px rgba(40, 50, 200, .3); transition: opacity .2s; }
+.hero::before { content: ''; position: absolute; inset: auto -40px -90px auto; width: 260px; height: 260px; border-radius: 50%; border: 36px solid rgba(255, 215, 120, .16); }
 .hero::after { content: ''; position: absolute; right: -60px; top: -70px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255, 255, 255, .12); }
 .hero > * { position: relative; z-index: 1; }
 .hero.is-loading { opacity: .65; }
 .hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.hero-label { opacity: .85; font-weight: 600; font-size: 14px; }
+.hero-label { opacity: .88; font-weight: 600; font-size: 14px; letter-spacing: .01em; }
 .hero-amount { font-size: clamp(30px, 6vw, 44px); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
 .hero-chip { background: rgba(255, 255, 255, .18); padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
-.hero-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 13.5px; opacity: .92; }
+.quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.qa { display: grid; justify-items: center; gap: 7px; padding: 12px 6px; border-radius: 18px; background: rgba(255, 255, 255, .12); color: #fff; text-decoration: none; font-size: 12.5px; font-weight: 700; text-align: center; transition: background .15s, transform .1s; }
+.qa:hover { background: rgba(255, 255, 255, .2); }
+.qa:active { transform: scale(.97); }
+.qa-ico { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .95); color: #1f28c4; }
 .stat { display: flex; align-items: center; gap: 14px; padding: 18px; }
 .stat-ico { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: #e6ecff; color: #2b36d9; flex: none; }
 .stat-ico--pink { background: #ffe8ee; color: #d6336c; }

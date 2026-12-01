@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../api.js';
+import HypeMark from '../components/HypeMark.vue';
 import StateBlock from '../components/StateBlock.vue';
 import { isLoggedIn, setSession } from '../session.js';
 
@@ -63,8 +64,8 @@ onMounted(async () => {
   <div class="login">
     <div class="login-card card">
       <div class="login-brand">
-        <span class="brand-mark">F</span>
-        <h1>Flexben</h1>
+        <HypeMark class="brand-mark" />
+        <h1>Flexible Benefit</h1>
       </div>
 
       <div v-if="busy" class="login-busy" role="status">
@@ -102,7 +103,7 @@ onMounted(async () => {
 .login-card { width: 100%; max-width: 440px; padding: 28px; display: grid; gap: 16px; }
 .login-brand { display: flex; align-items: center; gap: 12px; }
 .login-brand h1 { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
-.login-brand .brand-mark { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--blue); color: #fff; font-weight: 800; font-size: 22px; }
+.login-brand .brand-mark { font-size: 16px; box-shadow: 0 6px 14px rgba(0, 0, 143, .25); border: 1px solid var(--line); }
 .login-text { color: var(--ink); }
 .login-busy { display: grid; gap: 10px; padding: 8px 0; }
 .demo { border-top: 1px dashed var(--line); padding-top: 16px; display: grid; gap: 6px; }

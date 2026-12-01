@@ -234,7 +234,7 @@ export function createFlexbenService({ db, config, clock = () => new Date() }) {
   // ── Reimbursement ─────────────────────────────────────────────
 
   const purposes = () => all(db, 'SELECT * FROM purpose WHERE active = 1 ORDER BY sort_order, code')
-    .map((x) => ({ code: x.code, purpose: x.purpose, needsPhone: Boolean(x.needs_phone) }));
+    .map((x) => ({ code: x.code, purpose: x.purpose, needsPhone: Boolean(x.needs_phone), needsFile: Boolean(x.needs_file) }));
 
   function reimbContext(personNumber) {
     requireProfile(personNumber);
@@ -277,6 +277,8 @@ export function createFlexbenService({ db, config, clock = () => new Date() }) {
     const number = R.validateReimbNumber(purpose, data.invoiceOrPhoneNo);
     const amount = R.validateAmount(data.amount);
     const files = (filesInput || []).filter((f) => f && f.size > 0);
+    if (purpose.needs_file && files.length === 0) throw badRequest('Attach the invoice file (PDF)');
+    if (purpose.needs_phone && files.length > 0) throw badRequest('A Gift Card reimbursement only needs a phone number, without attachments');
     validateFiles(files);
     const year = yearOf(period.start_date);
     const written = [];
@@ -407,9 +409,10 @@ export function createFlexbenService({ db, config, clock = () => new Date() }) {
       rules: [
         'A benefit registration can be made once per month while the registration period is open.',
         'Flexben limit = the total of the benefits you selected, minus the reimbursements already recorded.',
-        'A reimbursement is recorded immediately and reduces your limit; it cannot exceed the remaining limit.',
+        'A reimbursement is recorded immediately and reduces your Flexben balance; it cannot exceed the remaining balance.',
+        'Gift Card reimbursements only need a mobile phone number.',
+        'Personal Expenditure, Family, Holiday Trip and Electronic reimbursements need the invoice number and the invoice file (PDF).',
         'An invoice number cannot be reused on another reimbursement that is still recorded.',
-        'Proof of payment is an optional PDF attachment; file size and count limits are shown in the form.',
       ],
       grades,
       purposes: purposes(),

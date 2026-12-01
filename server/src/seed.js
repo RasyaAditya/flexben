@@ -1,5 +1,6 @@
 import { inTransaction, one, run } from './db.js';
 import { addYears } from './dates.js';
+import { PURPOSES } from './purposes.js';
 import { registrationAmounts } from './rules.js';
 import { formulaFor, leaveValuePerDay } from './services/lookups.js';
 
@@ -9,16 +10,6 @@ import { formulaFor, leaveValuePerDay } from './services/lookups.js';
  * Periods follow the Flexben fiscal year: 1 April to 31 March.
  */
 
-const PURPOSES = [
-  ['KCM', 'Eyeglasses and Lenses', 0],
-  ['GYM', 'Gym Membership', 0],
-  ['MCU', 'Medical Check-up', 0],
-  ['GIG', 'Dental Care', 0],
-  ['VIT', 'Vitamins and Supplements', 0],
-  ['OLR', 'Sports Equipment', 0],
-  ['ELM', 'Online Course', 0],
-  ['PLS', 'Mobile Credit and Data Plan', 1],
-];
 
 const EMPLOYEES = [
   { pn: '478992', name: 'Dhanu Koentoro Djati', dept: 'Human Resources', grade: 6, years: 12, status: 'FTE', sales: 'NON SALES', gender: 'MALE', marital: 'MARRIED', spouse: 'Y', child: 'N' },
@@ -75,8 +66,8 @@ function seedMaster(db, today) {
     run(db, 'INSERT INTO leave_value (grade, amount) VALUES (?, ?)', g, leaveValue(g));
     run(db, 'INSERT INTO leave_limit (grade, max_under_5y, max_over_5y) VALUES (?, ?, ?)', g, leaveUnder5(g), leaveUnder5(g) + 2);
   }
-  PURPOSES.forEach(([code, purpose, phone], i) =>
-    run(db, 'INSERT INTO purpose (code, purpose, needs_phone, active, sort_order) VALUES (?, ?, ?, 1, ?)', code, purpose, phone, i + 1));
+  PURPOSES.forEach(([code, purpose, phone, file], i) =>
+    run(db, 'INSERT INTO purpose (code, purpose, needs_phone, needs_file, active, sort_order) VALUES (?, ?, ?, ?, 1, ?)', code, purpose, phone, file, i + 1));
   const insertFormula = db.prepare(
     `INSERT INTO formula (worker_status, sales_non_sales, grade, gender, spouse_coverage, child_coverage, marital_status, medical_amount, termlife_amount)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
@@ -162,27 +153,27 @@ function seedHistory(db, today) {
   const p = y - 1;
   // Previous period (April p to March y)
   addRegistration(db, '100001', p, `${p}-05-04`, { leave: true, daysLeave: 4, longLeave: false, medical: true, termlife: true });
-  addReimb(db, '100001', p, `${p}-07-12`, 'MCU', 'INV-MCU-2301', 2_400_000);
-  addReimb(db, '100001', p, `${p}-11-20`, 'KCM', 'INV-KCM-0912', 1_850_000);
+  addReimb(db, '100001', p, `${p}-07-12`, 'PEX', 'INV-MCU-2301', 2_400_000);
+  addReimb(db, '100001', p, `${p}-11-20`, 'PEX', 'INV-KCM-0912', 1_850_000);
   addRegistration(db, '100002', p, `${p}-04-10`, { leave: true, daysLeave: 6, longLeave: false, medical: true, termlife: false });
-  addReimb(db, '100002', p, `${p}-09-18`, 'GYM', 'GYM-2025-118', 1_200_000);
+  addReimb(db, '100002', p, `${p}-09-18`, 'FAM', 'INV-FAM-2025-118', 1_200_000);
   // Current period (April y to March y+1)
   addRegistration(db, '100001', y, when(y, '04-06', today), { leave: true, daysLeave: 5, longLeave: true, daysLongLeave: 3, medical: true, termlife: true });
-  addReimb(db, '100001', y, when(y, '05-14', today), 'GYM', `GYM-${y}-0514`, 1_500_000);
-  addReimb(db, '100001', y, when(y, '06-22', today), 'KCM', 'INV-KCM-2206', 2_100_000);
-  addReimb(db, '100001', y, when(y, '07-30', today), 'PLS', '081234567801', 350_000);
-  addReimb(db, '100001', y, when(y, '09-09', today), 'VIT', 'INV-VIT-0909', 450_000, { cancelled: true, notes: 'Cancelled: wrong amount entered' });
-  addReimb(db, '100001', y, when(y, '10-22', today), 'MCU', 'INV-MCU-1022', 2_750_000);
+  addReimb(db, '100001', y, when(y, '05-14', today), 'PEX', `GYM-${y}-0514`, 1_500_000);
+  addReimb(db, '100001', y, when(y, '06-22', today), 'PEX', 'INV-KCM-2206', 2_100_000);
+  addReimb(db, '100001', y, when(y, '07-30', today), 'GFT', '081234567801', 350_000);
+  addReimb(db, '100001', y, when(y, '09-09', today), 'PEX', 'INV-VIT-0909', 450_000, { cancelled: true, notes: 'Cancelled: wrong amount entered' });
+  addReimb(db, '100001', y, when(y, '10-22', today), 'PEX', 'INV-MCU-1022', 2_750_000);
   addRegistration(db, '100002', y, when(y, '04-12', today), { leave: true, daysLeave: 8, longLeave: false, medical: true, termlife: false });
-  addReimb(db, '100002', y, when(y, '05-08', today), 'GIG', 'INV-GIG-0508', 1_950_000);
-  addReimb(db, '100002', y, when(y, '08-15', today), 'PLS', '081234567802', 500_000);
+  addReimb(db, '100002', y, when(y, '05-08', today), 'PEX', 'INV-GIG-0508', 1_950_000);
+  addReimb(db, '100002', y, when(y, '08-15', today), 'GFT', '081234567802', 500_000);
   addRegistration(db, '100004', y, when(y, '04-20', today), { leave: true, daysLeave: 3, longLeave: false, medical: false, termlife: false }, { cancelled: true });
   addRegistration(db, '100004', y, when(y, '05-03', today), { leave: false, longLeave: false, medical: true, termlife: true });
-  addReimb(db, '100004', y, when(y, '06-27', today), 'GYM', `GYM-${y}-0627`, 1_300_000);
+  addReimb(db, '100004', y, when(y, '06-27', today), 'PEX', `GYM-${y}-0627`, 1_300_000);
   addRegistration(db, '100005', y, when(y, '04-15', today), { leave: true, daysLeave: 10, longLeave: true, daysLongLeave: 6, medical: true, termlife: false });
-  addReimb(db, '100005', y, when(y, '07-11', today), 'OLR', 'INV-OLR-0711', 3_200_000);
-  addReimb(db, '100005', y, when(y, '09-05', today), 'MCU', 'INV-MCU-0905', 3_500_000);
-  addReimb(db, '100005', y, when(y, '10-21', today), 'ELM', 'INV-ELM-1021', 1_750_000);
+  addReimb(db, '100005', y, when(y, '07-11', today), 'ELC', 'INV-OLR-0711', 3_200_000);
+  addReimb(db, '100005', y, when(y, '09-05', today), 'HOL', 'INV-HOL-0905', 3_500_000);
+  addReimb(db, '100005', y, when(y, '10-21', today), 'FAM', 'INV-ELM-1021', 1_750_000);
   // Maya already registered this month, so the registration form shows the blocked message
   addRegistration(db, '100006', y, today, { leave: false, longLeave: false, medical: true, termlife: false });
 }

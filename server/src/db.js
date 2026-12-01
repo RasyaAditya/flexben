@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { PURPOSES } from './purposes.js';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profile (
@@ -56,6 +57,7 @@ CREATE TABLE IF NOT EXISTS purpose (
   code        TEXT PRIMARY KEY,
   purpose     TEXT NOT NULL,
   needs_phone INTEGER NOT NULL DEFAULT 0,
+  needs_file  INTEGER NOT NULL DEFAULT 0,
   active      INTEGER NOT NULL DEFAULT 1,
   sort_order  INTEGER NOT NULL DEFAULT 0
 );
@@ -127,6 +129,23 @@ CREATE INDEX IF NOT EXISTS ix_file_reimb ON reimb_file (reimbursement_id);
 function migrate(db) {
   const cols = db.prepare('PRAGMA table_info(profile)').all().map((c) => c.name);
   if (!cols.includes('marital_label')) db.exec('ALTER TABLE profile ADD COLUMN marital_label TEXT');
+  const purposeCols = db.prepare('PRAGMA table_info(purpose)').all().map((c) => c.name);
+  if (!purposeCols.includes('needs_file')) db.exec('ALTER TABLE purpose ADD COLUMN needs_file INTEGER NOT NULL DEFAULT 0');
+  syncPurposes(db);
+}
+
+/**
+ * An existing database keeps its history, but the purpose list becomes the current one:
+ * new purposes are added, old ones are switched off (old reimbursements keep their label).
+ */
+export function syncPurposes(db) {
+  const existing = db.prepare('SELECT COUNT(*) AS n FROM purpose').get().n;
+  if (existing === 0) return; // an empty database is filled by the seed
+  const upsert = db.prepare(`INSERT INTO purpose (code, purpose, needs_phone, needs_file, active, sort_order) VALUES (?, ?, ?, ?, 1, ?)
+    ON CONFLICT(code) DO UPDATE SET purpose = excluded.purpose, needs_phone = excluded.needs_phone, needs_file = excluded.needs_file, active = 1, sort_order = excluded.sort_order`);
+  PURPOSES.forEach(([code, label, phone, file], i) => upsert.run(code, label, phone, file, i + 1));
+  const keep = PURPOSES.map(([code]) => `'${code}'`).join(',');
+  db.exec(`UPDATE purpose SET active = 0 WHERE code NOT IN (${keep})`);
 }
 
 /** Opens the SQLite database (':memory:' for tests) and makes sure the schema exists. */

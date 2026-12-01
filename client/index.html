@@ -5,17 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#00008f" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2300008f'/%3E%3Cpath d='M10 9h12v3.5H14v3h7v3.5h-7V24h-4z' fill='%23fff'/%3E%3C/svg%3E" />
-    <title>Flexben</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2300008f'/%3E%3Ctext x='16' y='14' font-size='8' font-weight='800' text-anchor='middle' fill='%23fff' font-family='Arial'%3EAXA%3C/text%3E%3Ctext x='16' y='25' font-size='11' font-weight='800' text-anchor='middle' fill='%23fff' font-family='Arial'%3EHyPE%3C/text%3E%3C/svg%3E" />
+    <title>AXA HyPE · Flexible Benefit</title>
     <style>
       html, body { margin: 0; }
       #boot { position: fixed; inset: 0; background: radial-gradient(120% 90% at 50% 0%, #1a1fb8 0%, #0a0c66 48%, #05063a 100%); }
-      #boot .m { position: absolute; left: 50%; top: 42%; width: 88px; height: 88px; margin: -44px 0 0 -44px; border-radius: 28px; display: grid; place-items: center;
-        font: 800 32px system-ui, -apple-system, 'Segoe UI', sans-serif; color: #00008f; background: linear-gradient(145deg, #fff, #e3e8ff); box-shadow: 0 16px 40px rgba(20, 30, 200, .45); }
+      #boot .m b { font-size: 17px; letter-spacing: .28em; text-indent: .28em; }
+      #boot .m i { font-style: normal; font-size: 29px; letter-spacing: -.02em; }
+      #boot .m { position: absolute; left: 50%; top: 42%; width: 88px; height: 88px; margin: -44px 0 0 -44px; border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        font: 800 34px/1 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #00008f; background: linear-gradient(145deg, #fff, #e3e8ff); box-shadow: 0 16px 40px rgba(20, 30, 200, .45); }
     </style>
   </head>
   <body>
-    <div id="app"><div id="boot" role="status" aria-label="Loading Flexben"><div class="m">HR</div></div></div>
+    <div id="app"><div id="boot" role="status" aria-label="Loading AXA HyPE"><div class="m"><b>AXA</b><i>HyPE</i></div></div></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

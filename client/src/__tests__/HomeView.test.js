@@ -45,4 +45,22 @@ describe('HomeView', () => {
     expect(w.text()).toContain('Latest reimbursements');
     expect(w.text()).not.toContain('Request');
   });
+
+  it('uses the Flexben naming and drops used/total/progress from the hero', async () => {
+    const w = await mountHome(filled);
+    const hero = w.find('.hero').text();
+    expect(hero).toContain('Flexben Balance');
+    expect(hero).not.toContain('Used');
+    expect(hero).not.toContain('Total');
+    expect(w.find('.hero [role="progressbar"]').exists()).toBe(false);
+    expect(w.text()).toContain('Flexben Entitlement');
+    expect(w.text()).toContain('Flexben Used');
+    expect(w.text()).not.toContain('Remaining Flexben');
+    expect(w.text()).not.toContain('Total balance');
+  });
+
+  it('shows the Guideline & FAQ below the welcome section', async () => {
+    const w = await mountHome(filled);
+    expect(w.find('[data-testid="guideline-faq"]').exists()).toBe(true);
+  });
 });

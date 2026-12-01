@@ -82,7 +82,7 @@ async function onChanged() {
     <div class="page-head">
       <div>
         <h1 class="page-title">Reimbursement</h1>
-        <p class="page-sub">Your Flexben reimbursement history.<template v-if="ctx"> Remaining limit <strong class="num">{{ rupiah(ctx.balance) }}</strong>.</template></p>
+        <p class="page-sub">Your Flexben reimbursement history.<template v-if="ctx"> Flexben Balance <strong class="num">{{ rupiah(ctx.balance) }}</strong>.</template></p>
       </div>
       <button type="button" class="btn btn-primary" :disabled="!ctx || !ctx.canSubmit || ctx.balance <= 0" @click="showForm = true"><Icon name="plus" /> New reimbursement</button>
     </div>

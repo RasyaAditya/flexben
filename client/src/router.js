@@ -29,7 +29,7 @@ router.beforeEach((to) => {
 });
 
 router.afterEach((to) => {
-  document.title = to.meta.title ? `${to.meta.title} · Flexben` : 'Flexben';
+  document.title = to.meta.title ? `${to.meta.title} · Flexible Benefit` : 'Flexible Benefit';
 });
 
 export default router;

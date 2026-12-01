@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
+import { openDb, syncPurposes } from '../src/db.js';
 import { pdfBlob, reimbForm, startApp } from './helpers.js';
 
 let t;
@@ -130,7 +131,7 @@ describe('ajukan reimbursement (tanpa approval)', () => {
   it('langsung tercatat dan mengurangi sisa limit, lalu bisa dibatalkan', async () => {
     const token = await t.login('100001');
     const before = (await t.call('GET', '/api/summary', { token })).data.balance;
-    const r = await reimbNew(token, { purposeCode: 'GYM', invoiceOrPhoneNo: 'GYM-BARU-1', amount: 500_000 });
+    const r = await reimbNew(token, { purposeCode: 'PEX', invoiceOrPhoneNo: 'GYM-BARU-1', amount: 500_000 });
     assert.equal(r.status, 201);
     assert.equal(r.data.status, 'RECORDED');
     assert.equal(r.data.balanceAfter, before - 500_000);
@@ -140,22 +141,22 @@ describe('ajukan reimbursement (tanpa approval)', () => {
     assert.equal((await t.call('GET', '/api/summary', { token })).data.balance, before);
     assert.equal((await t.call('POST', `/api/reimbursements/${r.data.id}/cancel`, { token })).status, 409);
     // nomor invoice dari reimbursement yang dibatalkan boleh dipakai lagi
-    assert.equal((await reimbNew(token, { purposeCode: 'GYM', invoiceOrPhoneNo: 'GYM-BARU-1', amount: 100_000 })).status, 201);
+    assert.equal((await reimbNew(token, { purposeCode: 'PEX', invoiceOrPhoneNo: 'GYM-BARU-1', amount: 100_000 })).status, 201);
   });
   it('menolak melebihi sisa limit, invoice ganda, dan input tidak valid', async () => {
     const token = await t.login('100001');
-    const over = await reimbNew(token, { purposeCode: 'GYM', invoiceOrPhoneNo: 'BESAR-1', amount: 99_000_000 });
+    const over = await reimbNew(token, { purposeCode: 'PEX', invoiceOrPhoneNo: 'BESAR-1', amount: 99_000_000 });
     assert.equal(over.status, 409);
     assert.match(over.data.error.message, /Insufficient Flexben balance/);
-    const dup = await reimbNew(token, { purposeCode: 'MCU', invoiceOrPhoneNo: 'inv-mcu-1022', amount: 1000 });
+    const dup = await reimbNew(token, { purposeCode: 'PEX', invoiceOrPhoneNo: 'inv-mcu-1022', amount: 1000 });
     assert.equal(dup.status, 409);
     assert.match(dup.data.error.message, /already been used/);
     for (const [data, msg] of [
       [{ purposeCode: 'XXX', invoiceOrPhoneNo: 'A', amount: 1000 }, /Invalid reimbursement purpose/],
-      [{ purposeCode: 'GYM', invoiceOrPhoneNo: '', amount: 1000 }, /Invoice number is required/],
-      [{ purposeCode: 'PLS', invoiceOrPhoneNo: 'abc', amount: 1000 }, /Invalid phone/],
-      [{ purposeCode: 'GYM', invoiceOrPhoneNo: 'Z-1', amount: -5 }, /whole rupiah/],
-      [{ purposeCode: 'GYM', invoiceOrPhoneNo: 'Z-2', amount: '12.5' }, /whole rupiah/],
+      [{ purposeCode: 'PEX', invoiceOrPhoneNo: '', amount: 1000 }, /Invoice number is required/],
+      [{ purposeCode: 'GFT', invoiceOrPhoneNo: 'abc', amount: 1000 }, /Invalid phone/],
+      [{ purposeCode: 'PEX', invoiceOrPhoneNo: 'Z-1', amount: -5 }, /whole rupiah/],
+      [{ purposeCode: 'PEX', invoiceOrPhoneNo: 'Z-2', amount: '12.5' }, /whole rupiah/],
     ]) {
       const r = await reimbNew(token, data);
       assert.equal(r.status, 400);
@@ -165,11 +166,11 @@ describe('ajukan reimbursement (tanpa approval)', () => {
   });
   it('nomor HP boleh sama karena bukan invoice', async () => {
     const token = await t.login('100002');
-    assert.equal((await reimbNew(token, { purposeCode: 'PLS', invoiceOrPhoneNo: '081234567802', amount: 100_000 })).status, 201);
+    assert.equal((await reimbNew(token, { purposeCode: 'GFT', invoiceOrPhoneNo: '081234567802', amount: 100_000 })).status, 201);
   });
   it('lampiran PDF disimpan, bisa diunduh pemilik, ditolak bila bukan PDF', async () => {
     const token = await t.login('100005');
-    const ok = await reimbNew(token, { purposeCode: 'OLR', invoiceOrPhoneNo: 'PDF-OK-1', amount: 100_000 }, [{ blob: pdfBlob('a'), name: 'bukti belanja.pdf' }]);
+    const ok = await reimbNew(token, { purposeCode: 'ELC', invoiceOrPhoneNo: 'PDF-OK-1', amount: 100_000 }, [{ blob: pdfBlob('a'), name: 'bukti belanja.pdf' }]);
     assert.equal(ok.status, 201);
     assert.equal(ok.data.files.length, 1);
     assert.equal(ok.data.files[0].originalName, 'bukti belanja.pdf');
@@ -178,13 +179,13 @@ describe('ajukan reimbursement (tanpa approval)', () => {
     assert.match(file.data.toString(), /^%PDF-/);
     assert.equal((await t.call('GET', `/api/reimbursements/${ok.data.id}/files/${ok.data.files[0].id}`, { token: await t.login('100001') })).status, 403);
     assert.equal((await t.call('GET', `/api/reimbursements/${ok.data.id}/files/999`, { token })).status, 404);
-    const txt = await reimbNew(token, { purposeCode: 'OLR', invoiceOrPhoneNo: 'PDF-BAD-1', amount: 1000 }, [{ blob: new Blob(['halo']), name: 'a.txt' }]);
+    const txt = await reimbNew(token, { purposeCode: 'ELC', invoiceOrPhoneNo: 'PDF-BAD-1', amount: 1000 }, [{ blob: new Blob(['halo']), name: 'a.txt' }]);
     assert.equal(txt.status, 400);
-    const fake = await reimbNew(token, { purposeCode: 'OLR', invoiceOrPhoneNo: 'PDF-BAD-2', amount: 1000 }, [{ blob: new Blob(['<html>']), name: 'a.pdf' }]);
+    const fake = await reimbNew(token, { purposeCode: 'ELC', invoiceOrPhoneNo: 'PDF-BAD-2', amount: 1000 }, [{ blob: new Blob(['<html>']), name: 'a.pdf' }]);
     assert.equal(fake.status, 400);
     assert.match(fake.data.error.message, /not a valid PDF/);
     const many = Array.from({ length: 6 }, (_, i) => ({ blob: pdfBlob(String(i)), name: `f${i}.pdf` }));
-    assert.equal((await reimbNew(token, { purposeCode: 'OLR', invoiceOrPhoneNo: 'PDF-BAD-3', amount: 1000 }, many)).status, 400);
+    assert.equal((await reimbNew(token, { purposeCode: 'ELC', invoiceOrPhoneNo: 'PDF-BAD-3', amount: 1000 }, many)).status, 400);
     // yang gagal tidak meninggalkan catatan
     assert.equal(t.db.prepare("SELECT COUNT(*) AS n FROM reimbursement WHERE invoice_or_phone_no LIKE 'PDF-BAD-%'").get().n, 0);
   });
@@ -193,21 +194,21 @@ describe('ajukan reimbursement (tanpa approval)', () => {
     try {
       const token = await small.login('100005');
       const big = new Blob([Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(4096)])]);
-      const r = await small.call('POST', '/api/reimbursements', { token, form: reimbForm({ purposeCode: 'OLR', invoiceOrPhoneNo: 'BIG-1', amount: 1000 }, [{ blob: big, name: 'big.pdf' }]) });
+      const r = await small.call('POST', '/api/reimbursements', { token, form: reimbForm({ purposeCode: 'ELC', invoiceOrPhoneNo: 'BIG-1', amount: 1000 }, [{ blob: big, name: 'big.pdf' }]) });
       assert.equal(r.status, 400);
       assert.match(r.data.error.message, /Attachment size must not exceed/);
     } finally { await small.close(); }
   });
   it('ditolak saat periode reimbursement ditutup, termasuk pembatalan', async () => {
     const token = await t.login('100004');
-    const ok = await reimbNew(token, { purposeCode: 'GYM', invoiceOrPhoneNo: 'TUTUP-1', amount: 100_000 });
+    const ok = await reimbNew(token, { purposeCode: 'PEX', invoiceOrPhoneNo: 'TUTUP-1', amount: 100_000 });
     assert.equal(ok.status, 201);
     t.db.exec('UPDATE period SET reimbursement_open = 0 WHERE active = 1');
     try {
       const ctx = (await t.call('GET', '/api/reimbursements/context', { token })).data;
       assert.equal(ctx.canSubmit, false);
       assert.match(ctx.blockedReason, /closed/);
-      assert.equal((await reimbNew(token, { purposeCode: 'GYM', invoiceOrPhoneNo: 'TUTUP-2', amount: 1 })).status, 409);
+      assert.equal((await reimbNew(token, { purposeCode: 'PEX', invoiceOrPhoneNo: 'TUTUP-2', amount: 1 })).status, 409);
       const cancel = await t.call('POST', `/api/reimbursements/${ok.data.id}/cancel`, { token });
       assert.equal(cancel.status, 409);
     } finally { t.db.exec('UPDATE period SET reimbursement_open = 1 WHERE active = 1'); }
@@ -215,9 +216,50 @@ describe('ajukan reimbursement (tanpa approval)', () => {
   it('konteks form memuat saldo dan tujuan', async () => {
     const ctx = (await t.call('GET', '/api/reimbursements/context', { token: await t.login('100001') })).data;
     assert.equal(ctx.canSubmit, true);
-    assert.equal(ctx.purposes.length, 8);
-    assert.ok(ctx.purposes.find((p) => p.code === 'PLS').needsPhone);
+    assert.equal(ctx.purposes.length, 5);
+    assert.ok(ctx.purposes.find((p) => p.code === 'GFT').needsPhone);
+    assert.equal(ctx.purposes.find((p) => p.code === 'GFT').needsFile, false);
+    for (const code of ['PEX', 'FAM', 'HOL', 'ELC']) {
+      const p = ctx.purposes.find((x) => x.code === code);
+      assert.equal(p.needsPhone, false);
+      assert.equal(p.needsFile, true);
+    }
+    assert.deepEqual(ctx.purposes.map((p) => p.purpose), ['Gift Card', 'Personal Expenditure', 'Family', 'Holiday Trip', 'Electronic']);
     assert.equal(ctx.maxFiles, 5);
+  });
+
+  it('purposes with an invoice need the invoice file; Gift Card only needs a phone number', async () => {
+    const token = await t.login('100001');
+    for (const code of ['PEX', 'FAM', 'HOL', 'ELC']) {
+      const r = await reimb(token, { purposeCode: code, invoiceOrPhoneNo: `NOFILE-${code}`, amount: 1000 }, []);
+      assert.equal(r.status, 400, code);
+      assert.match(r.data.error.message, /Attach the invoice file/);
+    }
+    const okFile = await reimb(token, { purposeCode: 'HOL', invoiceOrPhoneNo: 'HOL-FILE-1', amount: 1000 }, [{ blob: pdfBlob('hotel'), name: 'hotel.pdf' }]);
+    assert.equal(okFile.status, 201);
+    const gift = await reimb(token, { purposeCode: 'GFT', invoiceOrPhoneNo: '081234567899', amount: 1000 }, []);
+    assert.equal(gift.status, 201);
+    assert.equal(gift.data.files.length, 0);
+    const giftWithFile = await reimb(token, { purposeCode: 'GFT', invoiceOrPhoneNo: '081234567898', amount: 1000 }, [{ blob: pdfBlob('x'), name: 'x.pdf' }]);
+    assert.equal(giftWithFile.status, 400);
+    assert.match(giftWithFile.data.error.message, /Gift Card/);
+  });
+});
+
+describe('purpose migration for an existing database', () => {
+  it('adds the new purposes, switches the old ones off and keeps history', () => {
+    const db = openDb(':memory:');
+    db.exec("INSERT INTO purpose (code, purpose, needs_phone, active, sort_order) VALUES ('GYM', 'Gym Membership', 0, 1, 1), ('PLS', 'Mobile Credit', 1, 1, 2)");
+    syncPurposes(db);
+    const rows = db.prepare('SELECT code, active, needs_file FROM purpose ORDER BY code').all();
+    assert.equal(rows.find((r) => r.code === 'GYM').active, 0);
+    assert.equal(rows.find((r) => r.code === 'PLS').active, 0);
+    assert.equal(rows.find((r) => r.code === 'GFT').active, 1);
+    assert.equal(rows.find((r) => r.code === 'ELC').needs_file, 1);
+    assert.equal(rows.filter((r) => r.active === 1).length, 5);
+    syncPurposes(db);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM purpose').get().n, 7);
+    db.close();
   });
 });
 
@@ -294,13 +336,17 @@ describe('ketentuan', () => {
     const r = (await t.call('GET', '/api/rules')).data;
     assert.equal(r.grades.length, 12);
     assert.equal(r.grades[4].valuePerDay, 850_000);
-    assert.equal(r.purposes.length, 8);
+    assert.equal(r.purposes.length, 5);
     assert.equal(r.period.year, 2026);
     assert.ok(r.rules.length >= 4);
   });
 });
 
-function reimbNew(token, data, files) { return reimb(token, data, files); }
+// Every purpose except Gift Card needs an invoice PDF, so tests attach one unless they pass files explicitly.
+function reimbNew(token, data, files) {
+  const withFile = files === undefined && data.purposeCode !== 'GFT' ? [{ blob: pdfBlob('invoice'), name: 'invoice.pdf' }] : files;
+  return reimb(token, data, withFile);
+}
 
 describe('default demo user (Dhanu Koentoro Djati)', () => {
   it('exposes the default demo employee and opens his data directly', async () => {
@@ -332,7 +378,7 @@ describe('default demo user (Dhanu Koentoro Djati)', () => {
   });
   it('refuses a reimbursement before registering', async () => {
     const token = await t.login('478992');
-    const r = await reimbNew(token, { purposeCode: 'MCU', invoiceOrPhoneNo: 'INV-FIRST-1', amount: 100000 }, []);
+    const r = await reimbNew(token, { purposeCode: 'PEX', invoiceOrPhoneNo: 'INV-FIRST-1', amount: 100000 });
     assert.equal(r.status, 409);
     assert.match(r.data.error.message, /Registration first/);
   });
@@ -358,7 +404,7 @@ describe('default demo user (Dhanu Koentoro Djati)', () => {
     assert.equal(s.entitlement, 14_382_875);
     assert.equal(s.used, 0);
     assert.equal(s.balance, 14_382_875);
-    const ok = await reimbNew(token, { purposeCode: 'MCU', invoiceOrPhoneNo: 'INV-DHANU-1', amount: 2_500_000 }, []);
+    const ok = await reimbNew(token, { purposeCode: 'PEX', invoiceOrPhoneNo: 'INV-DHANU-1', amount: 2_500_000 });
     assert.equal(ok.status, 201);
     assert.equal((await t.call('GET', '/api/summary', { token })).data.balance, 11_882_875);
   });

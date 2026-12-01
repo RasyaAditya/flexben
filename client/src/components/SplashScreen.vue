@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import HypeMark from './HypeMark.vue';
 
 const emit = defineEmits(['done']);
 const SHOW_MS = 2400;
@@ -58,7 +59,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="splash" :class="{ leaving, flying }" role="status" aria-label="Loading Flexben" data-testid="splash" @click="finish">
+  <div class="splash" :class="{ leaving, flying }" role="status" aria-label="Loading AXA HyPE" data-testid="splash" @click="finish">
     <div class="backdrop" aria-hidden="true">
       <span class="blob b1" />
       <span class="blob b2" />
@@ -70,11 +71,10 @@ onBeforeUnmount(() => {
       </svg>
     </div>
     <div ref="mark" class="mark" :style="markStyle" aria-hidden="true">
-      <span class="mark-core">HR</span>
-      <span class="mark-end">F</span>
+      <HypeMark class="mark-core" />
     </div>
     <div class="text fx">
-      <h1 class="word" aria-label="HRIS">HRIS</h1>
+      <h1 class="word" aria-label="HyPE">HyPE</h1>
       <p class="sub">Flexible Benefit</p>
     </div>
     <div class="fx" aria-hidden="true"><div class="bar"><span class="fill" /></div></div>
@@ -100,13 +100,9 @@ onBeforeUnmount(() => {
 .ring-bg { fill: none; stroke: rgba(255, 255, 255, .12); stroke-width: 2; }
 .ring { fill: none; stroke: rgba(255, 255, 255, .85); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 402; stroke-dashoffset: 402; animation: draw 1.7s .2s cubic-bezier(.4, 0, .2, 1) forwards; }
 
-.mark { position: absolute; left: 50%; top: 42%; width: 88px; height: 88px; margin: -44px 0 0 -44px; border-radius: 28px; display: grid; place-items: center; overflow: hidden;
-  background: linear-gradient(145deg, #ffffff, #e3e8ff); box-shadow: 0 16px 40px rgba(20, 30, 200, .45); transition: transform .8s cubic-bezier(.65, 0, .25, 1), box-shadow .8s ease; }
-.mark-core { color: #00008f; font-weight: 800; font-size: 32px; letter-spacing: .01em; transition: opacity .2s ease .1s; }
-.mark-end { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 46px; background: linear-gradient(135deg, #1a20b8, #4650e6); opacity: 0; transition: opacity .3s ease .4s; }
-.flying .mark { box-shadow: 0 6px 14px rgba(54, 65, 224, .3); }
-.flying .mark-core { opacity: 0; }
-.flying .mark-end { opacity: 1; }
+.mark { position: absolute; left: 50%; top: 42%; width: 88px; height: 88px; margin: -44px 0 0 -44px; display: grid; place-items: center; transition: transform .8s cubic-bezier(.65, 0, .25, 1); }
+.mark-core { font-size: 34px; box-shadow: 0 16px 40px rgba(20, 30, 200, .45); transition: box-shadow .8s ease; }
+.flying .mark-core { box-shadow: 0 6px 14px rgba(0, 0, 40, .4); }
 
 .text { position: absolute; left: 0; right: 0; top: calc(42% + 92px); display: grid; justify-items: center; gap: 6px; }
 .word { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: .34em; text-indent: .34em; opacity: 0; animation: rise .6s .3s ease forwards; }

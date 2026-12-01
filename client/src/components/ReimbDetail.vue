@@ -78,7 +78,7 @@ onMounted(load);
       <dl class="grid">
         <div><dt>Invoice / phone no.</dt><dd>{{ item.invoiceOrPhoneNo }}</dd></div>
         <div><dt>Submitted</dt><dd>{{ formatDateTime(item.submittedAt) }}</dd></div>
-        <div><dt>Remaining limit after</dt><dd class="num">{{ rupiah(item.balanceAfter) }}</dd></div>
+        <div><dt>Flexben Balance after</dt><dd class="num">{{ rupiah(item.balanceAfter) }}</dd></div>
         <div><dt>Period</dt><dd>{{ periodLabel(item.periodYear) }}</dd></div>
         <div v-if="item.cancelledAt"><dt>Cancelled</dt><dd>{{ formatDateTime(item.cancelledAt) }}</dd></div>
         <div v-if="item.notes"><dt>Notes</dt><dd>{{ item.notes }}</dd></div>
