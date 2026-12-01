@@ -19,5 +19,5 @@ import ModalDialog from './ModalDialog.vue';
 <style scoped>
 .err { display: flex; gap: 14px; align-items: flex-start; }
 .err-ico { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--bad-soft); color: var(--bad); }
-.err-msg { margin: 0; padding-top: 4px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.err-msg { margin: 0; white-space: pre-line; padding-top: 4px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
 </style>

@@ -13,6 +13,9 @@ let previous = null;
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea, [tabindex]:not([tabindex="-1"])';
 
 function onKey(e) {
+  // With stacked dialogs (e.g. an error popup over a form) only the top one reacts to the keyboard.
+  const all = document.querySelectorAll('.modal');
+  if (panel.value && all.length > 0 && all[all.length - 1] !== panel.value) return;
   if (e.key === 'Escape' && props.closable) {
     e.stopPropagation();
     emit('close');

@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import ErrorDialog from '../components/ErrorDialog.vue';
 import ReimbForm from '../components/ReimbForm.vue';
 
 vi.mock('../api.js', () => ({ api: { postForm: vi.fn() }, ApiError: class extends Error {} }));
@@ -12,7 +13,7 @@ const ctx = {
   ],
 };
 const modal = { template: '<div><slot /><slot name="footer" /></div>' };
-const mountForm = () => mount(ReimbForm, { props: { ctx }, global: { stubs: { ModalDialog: modal } } });
+const mountForm = () => mount({ components: { ReimbForm, ErrorDialog }, props: ['ctx'], template: '<div><ReimbForm :ctx="ctx" /><ErrorDialog /></div>' }, { props: { ctx }, attachTo: document.body, global: { stubs: { ModalDialog: modal } } });
 
 describe('ReimbForm', () => {
   it('shows Flexben Entitlement, Used and Balance while filling', () => {
@@ -41,5 +42,7 @@ describe('ReimbForm', () => {
     await w.find('#rf-amount').setValue('100000');
     await w.find('form').trigger('submit');
     expect(w.text()).toContain('Attach the invoice file (PDF)');
+    expect(document.body.textContent).toContain('Attach the invoice file (PDF)');
+    expect(document.querySelector('[data-testid="error-dialog"]')).not.toBeNull();
   });
 });

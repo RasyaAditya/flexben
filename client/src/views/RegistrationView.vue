@@ -82,7 +82,9 @@ function reset() {
 function review() {
   touched.value = true;
   serverError.value = '';
-  if (Object.keys(errors.value).length === 0) confirming.value = true;
+  const messages = Object.values(errors.value);
+  if (messages.length === 0) confirming.value = true;
+  else showErrorDialog(messages.join('\n'), 'Please check your input');
 }
 
 async function submit() {

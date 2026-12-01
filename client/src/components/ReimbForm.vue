@@ -21,6 +21,7 @@ const amount = computed(() => parseDigits(form.amountText));
 const remaining = computed(() => (amount.value === null ? props.ctx.balance : props.ctx.balance - amount.value));
 
 watch(serverError, (m) => showErrorDialog(m));
+watch(fileError, (m) => showErrorDialog(m, 'Invalid file'));
 
 const needsPhone = computed(() => Boolean(purpose.value?.needsPhone));
 const needsFile = computed(() => Boolean(purpose.value?.needsFile));
@@ -69,7 +70,11 @@ const removeFile = (i) => { files.value = files.value.filter((_, idx) => idx !==
 async function submit() {
   touched.value = true;
   serverError.value = '';
-  if (Object.keys(errors.value).length > 0) return;
+  const messages = Object.values(errors.value);
+  if (messages.length > 0) {
+    showErrorDialog(messages.join('\n'), 'Please check your input');
+    return;
+  }
   busy.value = true;
   try {
     const body = new FormData();
