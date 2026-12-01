@@ -1,4 +1,5 @@
 import { reactive } from 'vue';
+import { showErrorDialog } from './useErrorDialog.js';
 
 export const toasts = reactive([]);
 let nextId = 1;
@@ -13,5 +14,5 @@ export function useToast() {
     const i = toasts.findIndex((t) => t.id === id);
     if (i >= 0) toasts.splice(i, 1);
   }
-  return { push, dismiss, success: (m) => push(m, 'ok'), error: (m) => push(m, 'bad', 6000) };
+  return { push, dismiss, success: (m) => push(m, 'ok'), error: (m) => showErrorDialog(m) };
 }

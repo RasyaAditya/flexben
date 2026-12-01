@@ -53,6 +53,8 @@ describe('HomeView', () => {
     expect(hero).not.toContain('Used');
     expect(hero).not.toContain('Total');
     expect(w.find('.hero [role="progressbar"]').exists()).toBe(false);
+    expect(w.find('.quick').exists()).toBe(false);
+    expect(w.find('.hero a.hist[aria-label="Reimbursement history"]').exists()).toBe(true);
     expect(w.text()).toContain('Flexben Entitlement');
     expect(w.text()).toContain('Flexben Used');
     expect(w.text()).not.toContain('Remaining Flexben');

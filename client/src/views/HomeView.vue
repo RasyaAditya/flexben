@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '../api.js';
 import GuidelineFaq from '../components/GuidelineFaq.vue';
@@ -8,9 +8,11 @@ import StateBlock from '../components/StateBlock.vue';
 import StatusChip from '../components/StatusChip.vue';
 import { formatDate, periodLabel, rupiah } from '../format.js';
 import { session } from '../session.js';
+import { showErrorDialog } from '../composables/useErrorDialog.js';
 
 const loading = ref(true);
 const error = ref('');
+watch(error, (m) => showErrorDialog(m));
 const data = ref(null);
 const year = ref(null);
 let ticket = 0;
@@ -67,8 +69,6 @@ onMounted(() => load());
     <div v-else-if="error && !data" class="card"><StateBlock kind="error" title="Unable to load your data" :text="error" action-label="Reload" @action="load(year)" /></div>
 
     <template v-else-if="data">
-      <p v-if="error" class="banner banner-bad" role="alert"><Icon name="alert" /> {{ error }}</p>
-
       <section v-if="!data.registered" class="welcome" aria-labelledby="welcome-title">
         <div class="welcome-top">
           <span class="welcome-ico"><Icon name="gift" :size="26" /></span>
@@ -91,14 +91,11 @@ onMounted(() => load());
             <p id="hero-title" class="hero-label">Flexben Balance · {{ periodLabel(data.year) }}</p>
             <p class="hero-amount num" data-testid="balance">{{ rupiah(data.balance) }}</p>
           </div>
-          <span v-if="period" class="hero-chip">Batch {{ period.batch }} · {{ period.registrationOpen || period.reimbursementOpen ? 'Period open' : 'Period closed' }}</span>
+          <div class="hero-side">
+            <RouterLink class="hist" to="/reimbursement" aria-label="Reimbursement history" title="History"><Icon name="history" :size="16" /></RouterLink>
+            <span v-if="period" class="hero-chip">Batch {{ period.batch }} · {{ period.registrationOpen || period.reimbursementOpen ? 'Period open' : 'Period closed' }}</span>
+          </div>
         </div>
-        <nav class="quick" aria-label="Quick actions">
-          <RouterLink class="qa" to="/reimbursement"><span class="qa-ico"><Icon name="receipt" :size="22" /></span><span>Reimburse</span></RouterLink>
-          <RouterLink class="qa" to="/registration"><span class="qa-ico"><Icon name="clipboard" :size="22" /></span><span>Registration</span></RouterLink>
-          <RouterLink class="qa" to="/reimbursement"><span class="qa-ico"><Icon name="history" :size="22" /></span><span>History</span></RouterLink>
-          <a class="qa" href="#guideline"><span class="qa-ico"><Icon name="help" :size="22" /></span><span>Guide &amp; FAQ</span></a>
-        </nav>
       </section>
 
       <div v-if="data.registered" class="grid-3 stat-row">
@@ -168,11 +165,10 @@ onMounted(() => load());
 .hero-label { opacity: .88; font-weight: 600; font-size: 14px; letter-spacing: .01em; }
 .hero-amount { font-size: clamp(30px, 6vw, 44px); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
 .hero-chip { background: rgba(255, 255, 255, .18); padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
-.quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.qa { display: grid; justify-items: center; gap: 7px; padding: 12px 6px; border-radius: 18px; background: rgba(255, 255, 255, .12); color: #fff; text-decoration: none; font-size: 12.5px; font-weight: 700; text-align: center; transition: background .15s, transform .1s; }
-.qa:hover { background: rgba(255, 255, 255, .2); }
-.qa:active { transform: scale(.97); }
-.qa-ico { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .95); color: #1f28c4; }
+/* Small history shortcut, instead of a full quick-action row */
+.hero-side { display: flex; align-items: center; gap: 8px; }
+.hist { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .16); color: #fff; text-decoration: none; transition: background .15s; }
+.hist:hover { background: rgba(255, 255, 255, .28); }
 .stat { display: flex; align-items: center; gap: 14px; padding: 18px; }
 .stat-ico { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: #e6ecff; color: #2b36d9; flex: none; }
 .stat-ico--pink { background: #ffe8ee; color: #d6336c; }

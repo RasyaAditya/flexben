@@ -1,6 +1,7 @@
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { api } from '../api.js';
+import { showErrorDialog } from '../composables/useErrorDialog.js';
 import { PHONE_PATTERN, fileSize, parseDigits, rupiah, thousands } from '../format.js';
 import Icon from './Icon.vue';
 import ModalDialog from './ModalDialog.vue';
@@ -18,6 +19,8 @@ const fileError = ref('');
 const purpose = computed(() => props.ctx.purposes.find((p) => p.code === form.purposeCode) || null);
 const amount = computed(() => parseDigits(form.amountText));
 const remaining = computed(() => (amount.value === null ? props.ctx.balance : props.ctx.balance - amount.value));
+
+watch(serverError, (m) => showErrorDialog(m));
 
 const needsPhone = computed(() => Boolean(purpose.value?.needsPhone));
 const needsFile = computed(() => Boolean(purpose.value?.needsFile));
@@ -133,7 +136,6 @@ async function submit() {
       </div>
       <p v-else-if="needsPhone" class="hint" data-testid="gift-hint">Gift Card only needs a phone number. No attachment is required.</p>
 
-      <p v-if="serverError" class="banner banner-bad" role="alert"><Icon name="alert" /> <span>{{ serverError }}</span></p>
     </form>
     <template #footer>
       <button type="button" class="btn btn-ghost" :disabled="busy" @click="emit('close')">Cancel</button>

@@ -5,6 +5,7 @@ import { api } from './api.js';
 import HypeMark from './components/HypeMark.vue';
 import Icon from './components/Icon.vue';
 import SplashScreen from './components/SplashScreen.vue';
+import ErrorDialog from './components/ErrorDialog.vue';
 import ToastHost from './components/ToastHost.vue';
 import { clearSession, session } from './session.js';
 import { splash } from './splash.js';
@@ -69,6 +70,7 @@ function logout() {
     <RouterView />
   </main>
   <ToastHost />
+  <ErrorDialog />
 </template>
 
 <style>

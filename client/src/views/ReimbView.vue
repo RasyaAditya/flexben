@@ -9,6 +9,7 @@ import ReimbForm from '../components/ReimbForm.vue';
 import StateBlock from '../components/StateBlock.vue';
 import StatusChip from '../components/StatusChip.vue';
 import { formatDate, periodLabel, rupiah } from '../format.js';
+import { showErrorDialog } from '../composables/useErrorDialog.js';
 
 const toast = useToast();
 const ctx = ref(null);
@@ -16,6 +17,7 @@ const summaryYears = ref([]);
 const items = ref([]);
 const loading = ref(true);
 const error = ref('');
+watch(error, (m) => showErrorDialog(m));
 const filters = ref({ year: '', status: '', q: '' });
 const search = ref('');
 const showForm = ref(false);

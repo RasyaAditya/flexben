@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { api } from '../api.js';
 import { useToast } from '../composables/useToast.js';
 import Icon from '../components/Icon.vue';
@@ -7,14 +7,17 @@ import ModalDialog from '../components/ModalDialog.vue';
 import StateBlock from '../components/StateBlock.vue';
 import StatusChip from '../components/StatusChip.vue';
 import { benefitSummary, formatDate, periodLabel, rupiah } from '../format.js';
+import { showErrorDialog } from '../composables/useErrorDialog.js';
 
 const toast = useToast();
 const ctx = ref(null);
 const history = ref([]);
 const loading = ref(true);
 const error = ref('');
+watch(error, (m) => showErrorDialog(m));
 const busy = ref(false);
 const serverError = ref('');
+watch(serverError, (m) => showErrorDialog(m));
 const touched = ref(false);
 const confirming = ref(false);
 const cancelling = ref(0);
@@ -176,7 +179,6 @@ onMounted(load);
         </fieldset>
 
         <div class="total"><span>Flexben balance</span><strong class="num">{{ rupiah(estimate) }}</strong></div>
-        <p v-if="serverError" class="banner banner-bad" role="alert"><Icon name="alert" /> <span>{{ serverError }}</span></p>
         <div class="submit-row"><button type="button" class="btn btn-primary" :disabled="!ctx.canRegister || busy" @click="review">Submit registration</button></div>
       </section>
 

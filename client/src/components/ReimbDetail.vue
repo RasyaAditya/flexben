@@ -1,16 +1,18 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { api } from '../api.js';
 import { fileSize, formatDateTime, rupiah, periodLabel } from '../format.js';
 import Icon from './Icon.vue';
 import ModalDialog from './ModalDialog.vue';
 import StatusChip from './StatusChip.vue';
+import { showErrorDialog } from '../composables/useErrorDialog.js';
 
 const props = defineProps({ id: { type: Number, required: true } });
 const emit = defineEmits(['close', 'changed']);
 
 const item = ref(null);
 const error = ref('');
+watch(error, (m) => showErrorDialog(m));
 const loading = ref(true);
 const confirming = ref(false);
 const busy = ref(false);
@@ -93,7 +95,6 @@ onMounted(load);
         </ul>
         <p v-else class="muted">No attachments.</p>
       </section>
-      <p v-if="error" class="banner banner-bad" role="alert" style="margin-top: 14px"><Icon name="alert" /> {{ error }}</p>
     </template>
     <template #footer>
       <template v-if="item && item.status === 'RECORDED'">
